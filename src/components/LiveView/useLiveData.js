@@ -2,11 +2,17 @@ import { useEffect, useState } from 'react';
 import { loadLatest } from './loadLatest';
 import { isLiveHeld, onLiveHold } from '../../helpers/downloadGate';
 
+const BACKOFF_START_SEC = 30, BACKOFF_MAX_SEC = 300;
+
 /**
- * Loads the latest data now and then every `refreshSec` seconds, while `active`.
- * Pausing (switching tabs) keeps the last data; resuming fetches straight away.
- * Also pauses while another part of the app holds the live feed (see helpers/downloadGate),
- * e.g. during a Spectrograms download, and fetches straight away when that ends.
+ * Loads the latest data now and then again `refreshSec` seconds after each download finishes, while `active`.
+ *  - Downloads never overlap: a slow reply (EarthScope can take 30 s+) delays the next one instead of
+ *    stacking requests up, which is what makes EarthScope answer 503.
+ *  - After a failed download it waits longer before trying again (30 s, 60 s, … up to 5 min),
+ *    then goes back to the normal rate once one succeeds.
+ *  - Pausing (switching tabs) keeps the last data; resuming fetches straight away.
+ *  - Also pauses while another part of the app holds the live feed (see helpers/downloadGate),
+ *    e.g. during a Spectrograms download, and fetches straight away when that ends.
  * Returns { view, error, lastUpdate, nextAt, loading, held }:
  *  - `view` keeps the last good data if a refresh fails
  *  - `lastUpdate` = when the last good data arrived (ms), `nextAt` = when the next fetch starts (ms)
@@ -25,22 +31,38 @@ export function useLiveData(minutes, refreshSec, active) {
   useEffect(() => {
     if (!active || held) { setNextAt(null); return undefined; }
     let cancelled = false; // stops a slow, out-of-date request from overwriting newer data
+    let timer = null;
+    let backoff = 0;       // seconds; 0 = normal rate
+
+    function schedule(sec) {
+      if (cancelled) return;
+      setNextAt(Date.now() + sec * 1000);
+      timer = setTimeout(tick, sec * 1000);
+    }
+
     async function tick() {
-      if (isLiveHeld()) return;
-      setNextAt(Date.now() + refreshSec * 1000);
+      if (cancelled) return;
+      if (isLiveHeld()) return;        // the hold effect restarts this when it ends
+      setNextAt(null);
       setLoading(true);
       try {
         const v = await loadLatest(minutes);
-        if (!cancelled) { setView(v); setError(''); setLastUpdate(Date.now()); }
+        if (cancelled) return;
+        setView(v); setError(''); setLastUpdate(Date.now());
+        backoff = 0;
+        schedule(refreshSec);
       } catch (e) {
-        if (!cancelled) setError(e.message);
+        if (cancelled) return;
+        backoff = backoff ? Math.min(BACKOFF_MAX_SEC, backoff * 2) : BACKOFF_START_SEC;
+        setError(`${e.message || e} Trying again in ${backoff} s.`);
+        schedule(backoff);
       } finally {
         if (!cancelled) setLoading(false);
       }
     }
+
     tick();
-    const id = setInterval(tick, refreshSec * 1000);
-    return () => { cancelled = true; clearInterval(id); };
+    return () => { cancelled = true; clearTimeout(timer); };
   }, [minutes, refreshSec, active, held]);
 
   return { view, error, lastUpdate, nextAt, loading, held };

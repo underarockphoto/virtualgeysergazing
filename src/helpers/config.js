@@ -2,7 +2,7 @@
 
 import pkg from '../../package.json';
 
-export const APP_VERSION = `V ${pkg.version}`;
+export const APP_VERSION = `V ${pkg.version}`;   // set the version in package.json
 export const TIME_ZONE = 'America/Denver'; // park time; every clock in the app is shown in this zone
 
 // Infrasound targets: one beam per bearing from YGH, with a light- and dark-theme colour.
