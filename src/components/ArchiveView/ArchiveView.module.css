@@ -39,3 +39,8 @@
   font-size: 11px;
   white-space: nowrap;
 }
+
+/* the "Fill GT entry" bookmark to drag to the bookmarks bar */
+.bookmarkRow { display: flex; align-items: center; gap: 8px; margin: 6px 0 0; flex-wrap: wrap; }
+.bookmark { display: inline-block; padding: 3px 10px; border: 1px solid var(--fg); border-radius: 12px; font-size: 12px; font-weight: bold; color: var(--fg); text-decoration: none; cursor: grab; }
+.bookmarkHint { font-size: 11px; opacity: 0.65; }

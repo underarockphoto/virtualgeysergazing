@@ -2,6 +2,8 @@ import { MARKER_LABELS, THRESHOLD, NOISE_AMBER, NOISE_RED, colorOf } from '../..
 import { clock } from '../../helpers/time';
 import { timeToX } from '../../helpers/plot/plotTime';
 import { formatDuration } from './helpers/useMarkers';
+import { useState } from 'react';
+import { GT_GEYSERS, lastGeyser, buildEntry, openEntry, gtDuration } from '../../helpers/gtEntry';
 import styles from './Markers.module.css';
 
 const PANEL_W = 230; // flip the panel to the left of its line when it would run off the plot
@@ -66,6 +68,7 @@ export default function PlotMarks({ canvas, ws, we, mk, levelsAt, dark, panel, s
             </div>
           )}
           {levelsAt && <Levels at={levelsAt(panelT)} dark={dark} />}
+          {point && <GtEntry point={point} measure={measure} />}
         </div>
       )}
     </>
@@ -94,4 +97,29 @@ function Levels({ at, dark }) {
       </div>
     </div>
   );
-}
+}
+/**
+ * Enter this point on GeyserTimes as a start time. If it's the earlier of two picked points,
+ * the time between them goes in as the duration. Opens the GeyserTimes form for the bookmark to fill.
+ */
+function GtEntry({ point, measure }) {
+  const [geyser, setGeyser] = useState(() => lastGeyser());
+  const durMs = measure && measure.a === point.t ? measure.b - measure.a : null;
+  return (
+    <div className={styles.gt}>
+      <div className={styles.gtHead}>GeyserTimes</div>
+      <div className={styles.nameRow}>
+        <select value={geyser} onChange={(e) => setGeyser(e.target.value)} aria-label="Geyser">
+          {GT_GEYSERS.map((g) => <option key={g} value={g}>{g}</option>)}
+        </select>
+        <button type="button" onClick={() => openEntry(buildEntry({ geyser, t: point.t, durMs, url: window.location.href }))}>
+          Enter…
+        </button>
+      </div>
+      <div className={styles.muted}>
+        Start {clock(point.t, 'HH:mm:ss')}, electronic{durMs ? `, duration ${gtDuration(durMs)}` : ' · pick an end point too to add a duration'}.
+        Opens the GeyserTimes form; click your “Fill GT entry” bookmark there.
+      </div>
+    </div>
+  );
+}

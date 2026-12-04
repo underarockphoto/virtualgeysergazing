@@ -10,14 +10,19 @@ const TABS = [
 ];
 export const TOOL_IDS = TABS.map((t) => t.id);
 
-/** Image export, theme switch and the Live / Archive tabs. */
-export default function NavBar({ tool, onTool, dark, onDark, onCopy, onSave }) {
+/** Image export, link copy, theme switch and the tabs. */
+export default function NavBar({ tool, onTool, dark, onDark, onCopy, onSave, onCopyLink }) {
   return (
     <nav className={styles.bar}>
       <div className={styles.group}>
         <b>IMAGE:</b>
         <button type="button" className={styles.pill} onClick={onCopy}>CLIP</button>
         <button type="button" className={styles.pill} onClick={onSave}>SAVE</button>
+      </div>
+
+      <div className={styles.group}>
+        <b>LINK:</b>
+        <button type="button" className={styles.pill} onClick={onCopyLink} title="Copy a link to exactly this view">COPY</button>
       </div>
 
       <div className={styles.group}>
