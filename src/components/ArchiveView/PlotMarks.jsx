@@ -3,7 +3,7 @@ import { clock } from '../../helpers/time';
 import { timeToX } from '../../helpers/plot/plotTime';
 import { formatDuration } from './helpers/useMarkers';
 import { useState } from 'react';
-import { GT_GEYSERS, lastGeyser, buildEntry, openEntry, gtDuration } from '../../helpers/gtEntry';
+import { GT_GEYSERS, lastGeyser, buildEntry, openEntry, gtDuration, entryLink } from '../../helpers/gtEntry';
 import styles from './Markers.module.css';
 
 const PANEL_W = 230; // flip the panel to the left of its line when it would run off the plot
@@ -112,7 +112,7 @@ function GtEntry({ point, measure }) {
         <select value={geyser} onChange={(e) => setGeyser(e.target.value)} aria-label="Geyser">
           {GT_GEYSERS.map((g) => <option key={g} value={g}>{g}</option>)}
         </select>
-        <button type="button" onClick={() => openEntry(buildEntry({ geyser, t: point.t, durMs, url: window.location.href }))}>
+        <button type="button" onClick={() => openEntry(buildEntry({ geyser, t: point.t, durMs, url: entryLink(point.t, durMs ? measure.b : null) }))}>
           Enter…
         </button>
       </div>

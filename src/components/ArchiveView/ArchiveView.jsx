@@ -8,7 +8,7 @@ import Overview from './Overview';
 import PlotMarks from './PlotMarks';
 import { BOOKMARKLET } from '../../helpers/gtEntry';
 import { makeLevelsAt } from './helpers/levelsAt';
-import { useMarkers } from './helpers/useMarkers';
+import { useMarkers, encodeMarkers } from './helpers/useMarkers';
 import { sliceSeries, sliceSet, peakF, peakAbs } from './helpers/windowing';
 import { usePlotNavigation } from './helpers/usePlotNavigation';
 import { useRangeLoader } from '../../helpers/useRangeLoader';
@@ -34,7 +34,7 @@ export default function ArchiveView({ active, dark, jumpTo, notify }) {
   // what the user has chosen
   const { shown, highlight, setHighlight, toggleFeed, showAndHighlight, shownIds } = useFeedSelection(urlFeeds, fromUrl.hl);
   const seis = useSeismicSelection(fromUrl);
-  const [preset, setPreset] = useState(urlRange); // fills the range boxes and loads; a link's range loads straight away
+  const [preset, setPreset] = useState(null); // fills the range boxes and loads
 
   // loaded data, and the visible window inside it
   const { view, loading, error, load, focus } = useRangeLoader(
@@ -53,8 +53,17 @@ export default function ArchiveView({ active, dark, jumpTo, notify }) {
     setPreset({ startMs: Math.floor((t - pad) / MIN) * MIN, endMs: Math.min(Math.ceil((t + pad) / MIN) * MIN, Math.floor(Date.now() / MIN) * MIN) });
   }, [jumpTo]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // the range from the link (or from earlier in this session) loads the first time this tab is opened
+  const rangeLoaded = useRef(false);
+  useEffect(() => {
+    if (!active || rangeLoaded.current) return;
+    rangeLoaded.current = true;
+    if (urlRange && !view && !preset) setPreset(urlRange);
+  }, [active]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // points on the plot
   const mk = useMarkers(fromUrl.mk);
+  useEffect(() => { mk.clearPicks(); }, [view]); // eslint-disable-line react-hooks/exhaustive-deps
 
   function findEruption({ feedId, eruptionMs, startMs, endMs }) {
     if (AIMED.includes(feedId)) showAndHighlight(feedId);
@@ -64,11 +73,13 @@ export default function ArchiveView({ active, dark, jumpTo, notify }) {
 
   // keep the address bar in step (the range from the link stays there until other data is loaded)
   const range = view ?? (urlRange && { start: urlRange.startMs, end: urlRange.endMs });
+  // only the points inside the loaded range go in the link (others are off the plot)
+  const inRange = range ? mk.markers.filter((m) => m.t >= range.start && m.t <= range.end) : mk.markers;
   useUrlSync('archive', {
     start: range ? toText(range.start) : null,
     end: range ? toText(range.end) : null,
     at: view ? toText(ws, true) : Number.isFinite(urlAt) ? fromUrl.at : null,
-    win: win.spanMin, feeds: shownIds, hl: highlight, ...seis.urlValues, mk: mk.urlValue,
+    win: win.spanMin, feeds: shownIds, hl: highlight, ...seis.urlValues, mk: encodeMarkers(inRange),
   }, { active, defaults: { win: 10, feeds: DEFAULT_FEED, ...seis.urlDefaults } });
 
   // worked out once for the whole range…
