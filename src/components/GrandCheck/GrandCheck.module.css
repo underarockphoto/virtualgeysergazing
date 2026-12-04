@@ -1,0 +1,39 @@
+.canvas { display: block; width: 100%; }
+.pickable { cursor: crosshair; }
+.form { display: flex; flex-direction: column; gap: 8px; font-size: 13px; }
+.form label { display: flex; flex-direction: column; gap: 4px; }
+.form input { font: inherit; padding: 4px 6px; }
+.row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.verdict { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin: 4px 0 10px; }
+.call { font-size: 22px; font-weight: 600; }
+.conf { font-size: 22px; font-variant-numeric: tabular-nums; }
+.meter { position: relative; height: 10px; border-radius: 5px; overflow: hidden; background: color-mix(in srgb, currentColor 12%, transparent); margin: 2px 0 4px; }
+.meter > span { position: absolute; top: 0; bottom: 0; }
+.meterPause { left: 0; background: #2a78d6; }
+.meterSlow { right: 0; background: #eb6834; }
+.meterLabels { display: flex; justify-content: space-between; font-size: 12px; opacity: 0.75; margin-bottom: 10px; }
+.metrics { border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; margin-bottom: 10px; }
+.metrics td, .metrics th { padding: 3px 12px 3px 0; text-align: left; }
+.metrics th { font-weight: 500; opacity: 0.7; }
+.caveats { list-style: none; padding: 0; margin: 0 0 6px; font-size: 13px; display: flex; flex-direction: column; gap: 6px; }
+.caveats li { display: flex; gap: 8px; line-height: 1.4; }
+.tag { flex: none; font-size: 11px; font-weight: 600; padding: 1px 6px; border-radius: 4px; height: fit-content; border: 1px solid currentColor; }
+.serious { color: #c0392b; }
+.warning { color: #b4570f; }
+.info { opacity: 0.75; }
+.legend { display: flex; gap: 16px; font-size: 12px; flex-wrap: wrap; margin-top: 4px; }
+.legend i { display: inline-block; width: 14px; height: 3px; vertical-align: middle; margin-right: 5px; border-radius: 2px; }
+.empty { padding: 30px 0; text-align: center; opacity: 0.7; font-size: 14px; }
+.small { font-size: 12px; opacity: 0.8; }
+
+
+.verifiedList { list-style: none; margin: 0; padding: 0; max-height: 280px; overflow-y: auto; font-size: 13px;
+  border: 1px solid color-mix(in srgb, currentColor 15%, transparent); border-radius: 6px; }
+.verifiedItem { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; width: 100%; text-align: left; font: inherit;
+  padding: 4px 8px; border: 0; background: none; color: inherit; cursor: pointer; font-variant-numeric: tabular-nums; }
+.verifiedItem:hover:not(:disabled) { background: color-mix(in srgb, currentColor 8%, transparent); }
+.verifiedItem:disabled { cursor: default; opacity: 0.6; }
+.current { background: color-mix(in srgb, #2a78d6 18%, transparent); font-weight: 600; }
+.vTime { opacity: 0.8; }
+.one { opacity: 0.75; }
+.two { color: #2a78d6; font-weight: 600; }

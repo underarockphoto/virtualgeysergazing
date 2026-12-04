@@ -1,0 +1,18 @@
+.order { display: inline-block; margin-bottom: 8px; font-size: 13px; }
+.viewBtn { height: fit-content; margin-left: 12px; padding: 1px 10px; font-size: 12px; }
+.credit { margin-left: 12px; font-size: 11px; opacity: 0.7; align-self: center; }
+.credit a { color: inherit; }
+/* narrow screens (for now): wrap onto rows */
+.cards { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-start; }
+.cards > * { flex: 1 1 220px; }
+
+/* desktop: every card in one row, sharing the width equally */
+@media (min-width: 900px) {
+  .cards {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    align-items: stretch;
+    gap: 10px;
+  }
+}

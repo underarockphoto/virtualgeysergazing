@@ -1,0 +1,4 @@
+/* Page shell for the standalone app (the old host site supplied these). App colours live in App.css. */
+html, body { margin: 0; padding: 0; background: #000; }
+#root { min-height: 100vh; }
+.fullScreenApp { min-height: 100vh; box-sizing: border-box; }

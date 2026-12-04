@@ -1,0 +1,20 @@
+/* Positioned over the canvas by Plot; wraps onto more lines on narrow screens (Plot measures it). */
+.bar {
+  position: absolute;
+  left: 0;
+  right: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  font-size: 13px;
+}
+.title { font-size: 16px; font-weight: 600; }
+.muted { opacity: 0.75; font-size: 12px; }
+.slider { width: 80px; vertical-align: middle; }
+
+.toggle { display: inline-flex; }
+.toggle button { padding: 2px 8px; font-size: 12px; color: var(--muted); }
+.toggle button:first-child { border-radius: 10px 0 0 10px; border-right: none; }
+.toggle button:last-child { border-radius: 0 10px 10px 0; }
+.toggle .on { color: var(--fg); font-weight: bold; border-color: var(--fg); }

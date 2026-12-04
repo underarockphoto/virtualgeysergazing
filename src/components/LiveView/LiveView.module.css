@@ -1,0 +1,25 @@
+.status { font-size: 12px; line-height: 1.5; font-variant-numeric: tabular-nums; }
+.muted { opacity: 0.7; }
+.timing { display: flex; flex-wrap: wrap; gap: 10px; font-size: 13px; }
+
+/* hover line over the plot */
+.hoverLine {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--plot-text);
+  opacity: 0.6;
+  pointer-events: none;
+}
+.hoverLabel {
+  position: absolute;
+  top: 2px;
+  left: 4px;
+  padding: 1px 4px;
+  border-radius: 3px;
+  background: var(--plot-grid);
+  color: var(--fg);
+  font-size: 11px;
+  white-space: nowrap;
+}

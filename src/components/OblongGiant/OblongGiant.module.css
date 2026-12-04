@@ -1,0 +1,16 @@
+.plotWrap { position: relative; }
+.canvas { display: block; width: 100%; }
+.tip {
+  position: absolute; z-index: 2; pointer-events: none;
+  padding: 3px 7px; border: 1px solid var(--border); border-radius: 5px;
+  background: var(--bg); font-size: 12px; white-space: nowrap;
+}
+.refresh { margin: 4px 0 8px; padding: 2px 14px; }
+.stats { display: grid; grid-template-columns: auto auto; gap: 3px 12px; margin: 6px 0; font-size: 13px; }
+.stats dt { opacity: 0.7; }
+.stats dd { margin: 0; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 12px; }
+.legend i { display: inline-block; vertical-align: middle; margin-right: 6px; }
+.dot { width: 8px; height: 8px; border-radius: 50%; }
+.bar { width: 3px; height: 12px; }
+.empty { padding: 40px 0; text-align: center; opacity: 0.7; font-size: 14px; }

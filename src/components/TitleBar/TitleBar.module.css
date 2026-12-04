@@ -1,0 +1,15 @@
+/* Always black: the logos are white. */
+.bar {
+  display: flex;
+  align-items: center;
+  height: 30px;
+  padding-top: 20px;
+  margin-bottom: -10px;
+  border-bottom: 20px solid #000;
+  background: #000;
+  color: #fff;
+  font-size: large;
+}
+.logoMark { height: 50px; width: 120px; object-fit: fill; margin-left: 10px; }
+.logoText { height: 50px; width: 120px; object-fit: fill; margin-right: 30px; }
+.version { margin-left: 20px; font-size: small; }

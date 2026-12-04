@@ -1,0 +1,23 @@
+.plotWrap { position: relative; }
+.canvas { display: block; width: 100%; user-select: none; touch-action: pan-y; }
+.pickable { cursor: pointer; }
+.tip {
+  position: absolute; z-index: 2; pointer-events: none;
+  padding: 3px 7px; border: 1px solid var(--border); border-radius: 5px;
+  background: var(--bg); font-size: 12px; white-space: nowrap;
+}
+.form { display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
+.row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 13px; }
+.lab { width: 38px; }
+.muted { opacity: 0.6; font-size: 12px; }
+.small { font-size: 12px; padding: 1px 10px; }
+.card { border: 1px solid var(--border); border-radius: 8px; padding: 7px 9px; margin: 4px 0 6px; }
+.cardTitle { font-weight: 600; font-size: 12.5px; margin-bottom: 4px; }
+.statTable { width: 100%; border-collapse: collapse; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.statTable th { font-weight: 500; opacity: 0.6; text-align: right; padding: 1px 3px; }
+.statTable td { text-align: right; padding: 2px 3px; white-space: nowrap; }
+.statTable td:first-child, .statTable th:first-child { text-align: left; }
+.swatch { display: inline-block; width: 8px; height: 8px; margin-right: 5px; vertical-align: middle; }
+.checks { display: flex; flex-direction: column; gap: 4px; font-size: 13px; margin-bottom: 8px; }
+.checks label { display: flex; gap: 6px; align-items: flex-start; }
+.empty { padding: 40px 0; text-align: center; opacity: 0.7; font-size: 14px; }

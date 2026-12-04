@@ -1,0 +1,50 @@
+.card {
+  box-sizing: border-box;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--border, #808080);
+  border-radius: 8px;
+  font-size: 13px;
+  container-type: inline-size; /* text below scales with the card's width (cqi units) */
+}
+.header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 8px; margin-bottom: 4px; }
+.title  { font-size: clamp(13px, 8cqi, 16px); font-weight: bold; }
+.since  { font-size: clamp(13px, 12cqi, 28px); font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.muted  { font-size: clamp(10px, 6.5cqi, 12px); opacity: 0.7; }
+.window { margin-top: 6px; font-size: clamp(11px, 7cqi, 13px); font-variant-numeric: tabular-nums; }
+.error { font-size: 13px; color: var(--error, #b4570f); }
+
+.badge { padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: 600; white-space: nowrap; }
+.in { background: #1f8a3a; color: #fff; }
+.past { background: #b4570f; color: #fff; }
+
+.window { margin-top: 6px; font-variant-numeric: tabular-nums; }
+
+.stats    { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 10px 0 4px; }
+.stats dd { margin: 0; font-size: clamp(12px, 8cqi, 16px); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.stats dt { font-size: 11px; opacity: 0.7; }
+
+
+.countRow { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.step { width: 20px; height: 20px; padding: 0; line-height: 1; }
+.count { min-width: 18px; text-align: center; font-variant-numeric: tabular-nums; }
+
+.credit { margin-top: 8px; font-size: 11px; opacity: 0.7; }
+.credit a { color: inherit; }
+
+/* two-mode geysers (Old Faithful, Castle): which kind of eruption the prediction follows */
+.modeRow { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin-top: 6px; }
+.tag {
+  padding: 1px 8px;
+  border: 1px solid var(--border, #808080);
+  border-radius: 10px;
+  font-size: clamp(10px, 6.5cqi, 12px);
+  max-width: 100%;
+  box-sizing: border-box; /* long tags wrap instead of spilling out of the card */
+}
+.unpredictable { border-style: dashed; opacity: 0.8; }
+
+/* condensed: tighter padding, smaller headline number */
+.compact { padding: 6px 10px; }
+.compact .since { font-size: clamp(13px, 10cqi, 20px); }
+.compact .modeRow { margin-top: 4px; }

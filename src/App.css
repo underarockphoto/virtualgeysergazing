@@ -1,0 +1,63 @@
+/*
+ * YGH Tools: theme colours and base control styling.
+ * Everything inside .ygh-app reads its colours from these variables, including the canvas plots
+ * (helpers/plot/theme.js reads the --plot-* values). Feed and seismic-trace colours are in helpers/config.js.
+ */
+.ygh-app {
+  --bg: #ffffff;
+  --fg: #000000;
+  --muted: #808080;
+  --border: #808080;
+  --control-bg: #ffffff;
+  --control-fg: #000000;
+  --error: #b4570f;
+  --toast-bg: #222222;
+  --toast-fg: #ffffff;
+  --marker: #0b7285;                 /* archive markers */
+  --marker-measure: #a61e4d;         /* archive measurement */
+
+  --plot-ink: #6b6a67;               /* axis labels, noise line */
+  --plot-text: #0b0b0b;              /* line labels */
+  --plot-grid: #e6e5e1;
+  --plot-warn: #b4570f;              /* detection line, clipping marks */
+  --plot-gap: rgba(120, 118, 110, 0.16); /* no-data shading */
+
+  color-scheme: light;
+  font-family: system-ui, sans-serif;
+  background-color: var(--bg);
+  color: var(--fg);
+  overflow-x: hidden;
+  overflow-y: scroll;
+}
+
+.ygh-app[data-theme='dark'] {
+  --bg: #000000;
+  --fg: #ffffff;
+  --muted: #808080;
+  --border: #808080;
+  --control-bg: #252525;
+  --control-fg: #ffffff;
+  --error: #e8954f;
+  --marker: #3bc9db;
+  --marker-measure: #f783ac;
+
+  --plot-ink: #818181;
+  --plot-text: #828282;
+  --plot-grid: #3a3936;
+  --plot-warn: #e8954f;
+  --plot-gap: rgba(160, 158, 150, 0.18);
+
+  color-scheme: dark; /* dark native pickers and scrollbars */
+}
+
+/* Base form controls. :where() keeps these at zero specificity so component styles always win. */
+:where(.ygh-app) :where(select, button, input:not([type='checkbox'], [type='radio'], [type='range'])) {
+  color: var(--control-fg);
+  background-color: var(--control-bg);
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  font: inherit;
+  font-size: 13px;
+}
+:where(.ygh-app) :where(button:not(:disabled)) { cursor: pointer; }
+:where(.ygh-app) :where(button:disabled) { opacity: 0.5; }

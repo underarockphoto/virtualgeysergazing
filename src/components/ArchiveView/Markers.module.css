@@ -1,0 +1,64 @@
+/* Points over the archive plot. Lines and the shaded span let clicks through to the canvas; tags and the panel don't. */
+.marker {
+  position: absolute; top: 0; bottom: 0; width: 0;
+  border-left: 1.5px solid var(--marker);
+  pointer-events: none;
+}
+.markerTag {
+  position: absolute; top: 18px; left: 3px;
+  padding: 0 4px; border: none; border-radius: 3px;
+  background: var(--marker); color: var(--bg);
+  font-size: 11px; font-weight: 600; white-space: nowrap;
+  cursor: pointer; pointer-events: auto;
+}
+.tagTime, .tagLabel { display: block; text-align: left; line-height: 1.25; }
+.tagTime { font-variant-numeric: tabular-nums; }
+.tagLabel { font-weight: 400; }
+.picked { background: var(--marker-measure); box-shadow: 0 0 0 2px var(--fg); }
+
+/* a look at the levels (right-click on the plot): dashed, not saved */
+.probe {
+  position: absolute; top: 0; bottom: 0; width: 0;
+  border-left: 1.5px dashed var(--marker);
+  pointer-events: none;
+}
+
+/* panel from a right-click: time, name and remove (points only), levels */
+.panel {
+  position: absolute; top: 18px; z-index: 2;
+  width: max-content; min-width: 170px; max-width: 260px;
+  padding: 5px 8px 6px;
+  border: 1px solid var(--border); border-radius: 6px;
+  background: var(--bg); font-size: 12px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+  outline: none;
+}
+.below { top: 52px; } /* under the point's tag */
+.panelHead { display: flex; align-items: center; gap: 6px; }
+.panelTime { font-weight: 600; font-variant-numeric: tabular-nums; }
+.muted { opacity: 0.6; font-size: 11px; }
+.close { margin-left: auto; padding: 0 6px; border: none; background: none; color: inherit; font-size: 15px; line-height: 1; cursor: pointer; }
+.nameRow { display: flex; gap: 6px; margin-top: 4px; }
+.nameRow input { flex: 1; min-width: 0; font-size: 12px; }
+.nameRow button { padding: 1px 8px; font-size: 12px; }
+
+.levels { margin-top: 5px; padding-top: 4px; border-top: 1px solid var(--border); font-size: 11px; white-space: nowrap; }
+.levelRow { display: flex; align-items: center; gap: 5px; line-height: 1.5; }
+.loud { font-weight: 600; }
+.value { margin-left: auto; padding-left: 10px; font-variant-numeric: tabular-nums; }
+.swatch { flex: none; width: 8px; height: 8px; background: var(--plot-gap); }
+.noiseRow { margin-top: 2px; padding-top: 2px; border-top: 1px solid var(--border); }
+.noiseOk { background: var(--plot-noise-ok, #2e9d4f); }
+.noiseMid { background: var(--plot-noise-mid, #e0a019); }
+.noiseBad { background: var(--plot-noise-bad, #c53434); }
+.span {
+  position: absolute; top: 0; bottom: 0;
+  background: color-mix(in srgb, var(--marker-measure) 14%, transparent);
+  pointer-events: none;
+}
+.spanLabel {
+  position: absolute; top: 2px; left: 50%; transform: translateX(-50%);
+  padding: 0 6px; border-radius: 3px;
+  background: var(--marker-measure); color: var(--bg);
+  font-size: 12px; font-weight: 700; white-space: nowrap;
+}

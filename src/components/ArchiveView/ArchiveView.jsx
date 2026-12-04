@@ -1,0 +1,175 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { ViewLayout, Section, Note } from '../Layout/Layout';
+import FeedTable from '../FeedTable/FeedTable';
+import Plot from '../Plot/Plot';
+import EruptionSearch from './EruptionSearch';
+import RangePicker from './RangePicker';
+import Overview from './Overview';
+import PlotMarks from './PlotMarks';
+import { makeLevelsAt } from './helpers/levelsAt';
+import { useMarkers } from './helpers/useMarkers';
+import { sliceSeries, sliceSet, peakF, peakAbs } from './helpers/windowing';
+import { usePlotNavigation } from './helpers/usePlotNavigation';
+import { useRangeLoader } from '../../helpers/useRangeLoader';
+import { useArchiveWindow } from '../../helpers/useArchiveWindow';
+import {
+  SPANS, AIMED, DEFAULT_START, DEFAULT_END, fromUrl, urlFeeds, urlRange, urlAt,
+} from './helpers/helpers';
+import { aimFeeds } from '../../helpers/aim';
+import { noiseInView } from '../../helpers/seismo/noise';
+import { seismicTraces } from '../../helpers/seismicTraces';
+import { infrasoundGaps, seismicGaps, clipGaps } from '../../helpers/gaps';
+import { clock, toText } from '../../helpers/time';
+import { useUrlSync, pick } from '../../helpers/urlState';
+import { useFeedSelection } from '../../helpers/useFeedSelection';
+import { useSeismicSelection } from '../../helpers/useSeismicSelection';
+import SeismicTable from '../SeismicTable/SeismicTable';
+import { useElementSize } from '../../helpers/useElementSize';
+import { JUMP_PAD_MIN } from '../../helpers/config';
+import styles from './ArchiveView.module.css';
+
+/** The archive viewer: load a past range (or find an eruption), then scroll through it. */
+export default function ArchiveView({ active, dark, jumpTo }) {
+  // what the user has chosen
+  const { shown, highlight, setHighlight, toggleFeed, showAndHighlight, shownIds } = useFeedSelection(urlFeeds, fromUrl.hl);
+  const seis = useSeismicSelection(fromUrl);
+  const [preset, setPreset] = useState(urlRange); // fills the range boxes and loads; a link's range loads straight away
+
+  // loaded data, and the visible window inside it
+  const { view, loading, error, load, focus } = useRangeLoader(
+    urlRange && Number.isFinite(urlAt) ? { start: urlAt } : null,
+    (v, f) => win.placeAfterLoad(v, f), // `win` is defined just below; this only runs after a load
+  );
+  const win = useArchiveWindow(view, pick(fromUrl.win, SPANS, 10));
+  const { ws, we, span } = win;
+
+  // a click on the live plot: show that moment (reload only if it isn't already loaded)
+  useEffect(() => {
+    if (!jumpTo) return;
+    const { t } = jumpTo, MIN = 60e3, pad = JUMP_PAD_MIN * MIN;
+    if (view && t >= view.start && t <= view.end) { win.seek(t); return; }
+    focus.current = { center: t };
+    setPreset({ startMs: Math.floor((t - pad) / MIN) * MIN, endMs: Math.min(Math.ceil((t + pad) / MIN) * MIN, Math.floor(Date.now() / MIN) * MIN) });
+  }, [jumpTo]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // points on the plot
+  const mk = useMarkers(fromUrl.mk);
+
+  function findEruption({ feedId, eruptionMs, startMs, endMs }) {
+    if (AIMED.includes(feedId)) showAndHighlight(feedId);
+    focus.current = { eruption: eruptionMs };
+    setPreset({ startMs, endMs });
+  }
+
+  // keep the address bar in step (the range from the link stays there until other data is loaded)
+  const range = view ?? (urlRange && { start: urlRange.startMs, end: urlRange.endMs });
+  useUrlSync('archive', {
+    start: range ? toText(range.start) : null,
+    end: range ? toText(range.end) : null,
+    at: view ? toText(ws, true) : Number.isFinite(urlAt) ? fromUrl.at : null,
+    win: win.spanMin, feeds: shownIds, hl: highlight, ...seis.urlValues, mk: mk.urlValue,
+  });
+
+  // worked out once for the whole range…
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const cache = useMemo(() => new Map(), [view]); // a fresh beam cache for each load
+  const fullSeries = useMemo(() => aimFeeds(view, shown, cache), [view, shown, cache]);
+  const fullNoise = useMemo(() => noiseInView(view), [view]);
+  const levelsAt = useMemo(() => makeLevelsAt(fullSeries, fullNoise), [fullSeries, fullNoise]);
+  const fullSet = useMemo(() => seismicTraces(view, { shown: seis.shown, az: seis.az, exIdx: seis.exIdx }),
+    [view, seis.shown, seis.az, seis.exIdx]);
+  const fullGaps = useMemo(
+    () => (view ? { infra: infrasoundGaps(view), seis: seismicGaps(view, fullSet) } : null),
+    [view, fullSet],
+  );
+  // the overview strip shows the first ticked trace
+  const overviewWave = useMemo(
+    () => (fullSet?.traces[0] ? { y: fullSet.traces[0].y, half: fullSet.traces[0].half } : null), [fullSet],
+  );
+
+  // …then cut to the window
+  const winView = useMemo(() => (view ? { ...view, start: ws, end: we } : null), [view, ws, we]);
+  const series = useMemo(() => sliceSeries(fullSeries, ws, we), [fullSeries, ws, we]);
+  const noise = useMemo(() => sliceSeries([{ pts: fullNoise }], ws, we)[0].pts, [fullNoise, ws, we]);
+  const set = useMemo(() => (view ? sliceSet(fullSet, view.start, ws, we) : null), [view, fullSet, ws, we]);
+  const gaps = useMemo(
+    () => (fullGaps ? { infra: clipGaps(fullGaps.infra, ws, we), seis: clipGaps(fullGaps.seis, ws, we) } : null),
+    [fullGaps, ws, we],
+  );
+
+  const canvasRef = useRef(null);
+  useElementSize(canvasRef); // re-render on resize so the marker overlays stay in place
+
+  // a click on the plot puts a point there; a right-click shows the levels there (not saved)
+  const [panel, setPanel] = useState(null); // { id } a point's panel | { t } a look | null
+  const onClickAt = ({ t }) => { setPanel(null); mk.add(t); };
+  const onContextAt = ({ t }) => setPanel({ t });
+
+  const nav = usePlotNavigation({ canvasRef, view, ws, span, setStart: win.setStart, moveBy: win.moveBy, onClickAt, onContextAt });
+  const { hover, canvasProps } = nav;
+  const onKeyDown = (e) => {
+    if (e.key === 'Escape') { mk.clearPicks(); setPanel(null); return; }
+    nav.onKeyDown(e);
+  };
+
+  const sidebar = (
+    <>
+      <Section title="Find An Eruption">
+        <EruptionSearch onFind={findEruption} loading={loading} />
+      </Section>
+      <Section title="Get Data From">
+        <RangePicker initialStart={urlRange?.startMs ?? DEFAULT_START} initialEnd={urlRange?.endMs ?? DEFAULT_END}
+                     onLoad={load} loading={loading} preset={preset} />
+        {error && <Note error>{error}</Note>}
+        {view && <Note>Loaded {clock(view.start, 'MMM d HH:mm')} – {clock(view.end, 'HH:mm ZZZZ')}</Note>}
+      </Section>
+      <Section title="Infrasound Targets">
+        <FeedTable shown={shown} onToggle={toggleFeed} highlight={highlight} onHighlight={setHighlight}
+                   series={series} dark={dark} radioName="archive-highlight"
+                   valueOf={peakF} valueHeader="peak" valueTitle="highest level in the visible window, × noise" />
+      </Section>
+      <Section title="Seismic Traces">
+        <SeismicTable seis={seis} set={set} dark={dark}
+                      valueOf={peakAbs} valueHeader="peak" valueTitle="largest in the visible window, nm/s" />
+        <Note>Click the plot to add a point · click two tags for the time between them · right-click a tag for its levels, name or remove · right-click the plot to see the levels there without saving.</Note>
+        <Note>Drag the plot or swipe sideways to scroll · ← → keys (Shift for a whole window) · Esc clears the picked points.</Note>
+      </Section>
+    </>
+  );
+
+  const windowControls = (
+    <>
+      <span className={styles.range}>
+        {view ? `From: ${clock(ws, 'HH:mm:ss ZZZZ')}  To: ${clock(we, 'HH:mm:ss ZZZZ')}` : 'Pick a range and press Load'}
+      </span>
+      <label>Window{' '}
+        <select value={win.spanMin} onChange={(e) => win.setSpan(Number(e.target.value))}>
+          {SPANS.map((m) => <option key={m} value={m}>{m < 60 ? `${m} min` : `${m / 60} h`}</option>)}
+        </select>
+      </label>
+    </>
+  );
+
+  return (
+    <ViewLayout active={active} sidebar={sidebar} tabIndex={0} onKeyDown={onKeyDown}>
+      <Section title="Data Overview" extra={windowControls}>
+        {view && (
+          <Overview view={view} series={fullSeries} wave={overviewWave} gaps={fullGaps} highlight={highlight}
+                    ws={ws} we={we} dark={dark} onSeek={win.seek} />
+        )}
+      </Section>
+      <Section title="Infrasound Viewer">
+        <Plot view={winView} series={series} highlight={highlight} seis={set} seismic={seis} gaps={gaps} noise={noise} dark={dark}
+              canvasRef={canvasRef} canvasProps={canvasProps}>
+          {!view && <div className={styles.empty}>{loading ? 'Downloading from EarthScope…' : 'No data loaded yet'}</div>}
+          {view && <PlotMarks canvas={canvasRef.current} ws={ws} we={we} mk={mk} levelsAt={levelsAt} dark={dark} panel={panel} setPanel={setPanel} />}
+          {hover && (
+            <div className={styles.hoverLine} style={{ left: hover.x }}>
+              <span className={styles.hoverLabel}>{clock(hover.t)}</span>
+            </div>
+          )}
+        </Plot>
+      </Section>
+    </ViewLayout>
+  );
+}
