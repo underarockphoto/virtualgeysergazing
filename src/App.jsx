@@ -25,6 +25,12 @@ export default function App() {
   const appRef = useRef(null);
   const [jump, setJump] = useState(null); // { t } from a click on the live plot
 
+  /** Copy the address of this exact view (the URL is kept up to date as settings change). */
+  function copyLink() {
+    navigator.clipboard.writeText(window.location.href)
+      .then(() => showToast('Link copied'), () => showToast('Couldn’t copy the link'));
+  }
+
   function openInArchive(t) {
     setJump({ t });
     setTool('archive');
@@ -46,6 +52,7 @@ export default function App() {
           dark={dark} onDark={setDark}
           onCopy={() => copyImage(appRef.current, showToast)}
           onSave={() => saveImage(appRef.current, showToast)}
+          onCopyLink={copyLink}
         />
         <LiveView active={tool === 'live'} dark={dark} onOpenInArchive={openInArchive} />
         <ArchiveView active={tool === 'archive'} dark={dark} notify={showToast} jumpTo={jump} />

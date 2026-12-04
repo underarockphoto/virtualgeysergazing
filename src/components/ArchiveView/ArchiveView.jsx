@@ -6,6 +6,7 @@ import EruptionSearch from './EruptionSearch';
 import RangePicker from './RangePicker';
 import Overview from './Overview';
 import PlotMarks from './PlotMarks';
+import { BOOKMARKLET } from '../../helpers/gtEntry';
 import { makeLevelsAt } from './helpers/levelsAt';
 import { useMarkers } from './helpers/useMarkers';
 import { sliceSeries, sliceSet, peakF, peakAbs } from './helpers/windowing';
@@ -29,7 +30,7 @@ import { JUMP_PAD_MIN, DEFAULT_FEED } from '../../helpers/config';
 import styles from './ArchiveView.module.css';
 
 /** The archive viewer: load a past range (or find an eruption), then scroll through it. */
-export default function ArchiveView({ active, dark, jumpTo }) {
+export default function ArchiveView({ active, dark, jumpTo, notify }) {
   // what the user has chosen
   const { shown, highlight, setHighlight, toggleFeed, showAndHighlight, shownIds } = useFeedSelection(urlFeeds, fromUrl.hl);
   const seis = useSeismicSelection(fromUrl);
@@ -133,6 +134,18 @@ export default function ArchiveView({ active, dark, jumpTo }) {
                       valueOf={peakAbs} valueHeader="peak" valueTitle="largest in the visible window, nm/s" />
         <Note>Click the plot to add a point · click two tags for the time between them · right-click a tag for its levels, name or remove · right-click the plot to see the levels there without saving.</Note>
         <Note>Drag the plot or swipe sideways to scroll · ← → keys (Shift for a whole window) · Esc clears the picked points.</Note>
+      </Section>
+      <Section title="GeyserTimes Entries">
+        <Note>Right-click a point, choose the geyser and press <b>Enter…</b> to open the GeyserTimes form with the entry
+          (pick the end point too for a duration). On the form, click this bookmark to fill it in, check it, then Submit:</Note>
+        <p className={styles.bookmarkRow}>
+          {/* React won't render a javascript: link, so the address is set after it mounts */}
+          <a className={styles.bookmark} ref={(el) => el?.setAttribute('href', BOOKMARKLET)}
+             onClick={(e) => { e.preventDefault(); notify?.('Drag this to your bookmarks bar, then click it on the GeyserTimes form.'); }}>
+            Fill GT entry
+          </a>
+          <span className={styles.bookmarkHint}>← drag to your bookmarks bar (once)</span>
+        </p>
       </Section>
     </>
   );

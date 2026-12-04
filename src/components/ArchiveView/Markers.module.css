@@ -61,4 +61,8 @@
   padding: 0 6px; border-radius: 3px;
   background: var(--marker-measure); color: var(--bg);
   font-size: 12px; font-weight: 700; white-space: nowrap;
-}
+}
+/* GeyserTimes entry, in a point's panel */
+.gt { border-top: 1px solid var(--border); margin-top: 8px; padding-top: 8px; display: flex; flex-direction: column; gap: 5px; }
+.gtHead { font-weight: bold; font-size: 12px; }
+.gt select { flex: 1; min-width: 0; }
