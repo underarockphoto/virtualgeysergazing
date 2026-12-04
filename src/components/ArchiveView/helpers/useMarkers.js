@@ -15,7 +15,7 @@ export function decodeMarkers(text) {
     return Number.isFinite(t) ? { id: nextId++, t, label } : null;
   }).filter(Boolean).sort(byTime);
 }
-const encodeMarkers = (markers) =>
+export const encodeMarkers = (markers) =>
   markers.map((m) => `${toText(m.t, true)}${m.label ? `~${encodeURIComponent(m.label)}` : ''}`).join(',');
 
 /**

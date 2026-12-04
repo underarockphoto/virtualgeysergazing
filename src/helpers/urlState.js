@@ -11,11 +11,27 @@ const TAB_OF = { live: 'live', archive: 'archive', spec: 'spectro', doublet: 'do
 const GLOBAL = new Set(['tool', 'theme']);
 const INITIAL_TOOL = INITIAL.get('tool') ?? 'live';
 
-/** Settings for one tab from the link the page was opened with, e.g. readParams('live') → { feeds, hl, win, rf }. */
+// Each tab's last settings, kept for this browser tab's session (sessionStorage survives a reload but not
+// closing the tab), so switching tabs or reloading doesn't lose the settings of the tabs not in the link.
+const SESSION_KEY = 'ygh.tabSettings';
+const saved = (() => {
+  try { return JSON.parse(sessionStorage.getItem(SESSION_KEY)) ?? {}; } catch { return {}; }
+})();
+function save(prefix, values) {
+  saved[prefix] = values;
+  try { sessionStorage.setItem(SESSION_KEY, JSON.stringify(saved)); } catch { /* private window: just not kept */ }
+}
+
+/**
+ * Settings for one tab, e.g. readParams('live') → { feeds, hl, win, rf }: from the link the page was opened
+ * with when it's this tab's link, otherwise as the tab was last left in this session.
+ */
 export function readParams(prefix) {
   const out = {};
   if (TAB_OF[prefix] === INITIAL_TOOL) {
     for (const [k, v] of INITIAL) if (!GLOBAL.has(k) && !k.includes('.')) out[k] = v;
+  } else {
+    Object.assign(out, saved[prefix]);
   }
   for (const [k, v] of INITIAL) if (k.startsWith(prefix + '.')) out[k.slice(prefix.length + 1)] = v;
   return out;
@@ -42,10 +58,13 @@ export function writeParams(prefix, values, defaults = {}) {
     for (const [k, v] of Object.entries(values)) { p.delete(k); if (v != null && v !== '') p.set(k, String(v)); }
   } else {
     for (const k of [...p.keys()]) if (!GLOBAL.has(k)) p.delete(k);
+    const kept = {};
     for (const [k, v] of Object.entries(values)) {
       if (v == null || v === '' || (k in defaults && String(defaults[k]) === String(v))) continue;
       p.set(k, String(v));
+      kept[k] = String(v);
     }
+    save(prefix, kept);
   }
   replaceUrl(p);
 }

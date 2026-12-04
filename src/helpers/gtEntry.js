@@ -2,7 +2,7 @@
 // GeyserTimes has no way for another site to submit an entry, so this opens its entry form with the
 // entry in the address (after #, which never leaves the browser), and a bookmark button (the
 // "bookmarklet" below) fills the form from it. You check the entry and press Submit yourself.
-import { clock } from './time';
+import { clock, toText } from './time';
 
 export const GT_FORM = 'https://geysertimes.org/enterform.php';
 
@@ -42,6 +42,18 @@ export function buildEntry({ geyser, t, durMs, url }) {
   };
 }
 
+/**
+ * A short link back to this archive view for an entry's comment: the current settings, with only this
+ * entry's start (and end) as points, and the window starting a minute before the start.
+ */
+export function entryLink(t, endT) {
+  const u = new URL(window.location.href);
+  u.hash = '';
+  u.searchParams.set('mk', [t, endT].filter(Number.isFinite).map((x) => toText(x, true)).join(','));
+  u.searchParams.set('at', toText(t - 60e3, true));
+  return u.toString().replace(/%2C/gi, ',').replace(/%3A/gi, ':').replace(/%7E/gi, '~');
+}
+
 /** Open the GeyserTimes form in a new tab carrying the entry; the bookmark fills it in. */
 export function openEntry(entry) {
   rememberGeyser(entry.g);
@@ -52,7 +64,7 @@ export function openEntry(entry) {
 const FILL = function () {
   var m = location.hash.match(/ygh=([^&]+)/), d;
   try { d = JSON.parse(decodeURIComponent(m[1])); } catch (e) {
-    alert('No YGH entry here. In YGH Tools, right-click a point and choose "Enter on GeyserTimes" first.'); return;
+    alert('No YGH entry here. In YGH Tools, right-click a point and choose the geyser and press Enter… first.'); return;
   }
   var $ = window.jQuery, missed = [];
   function fire(el) { ['input', 'change'].forEach(function (t) { el.dispatchEvent(new Event(t, { bubbles: true })); }); }
