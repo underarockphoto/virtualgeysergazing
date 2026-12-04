@@ -36,7 +36,7 @@ export default function LiveView({ active, dark, onOpenInArchive }) {
   useUrlSync('live', {
     feeds: FEEDS.filter((f) => shown[f.id]).map((f) => f.id).join(','),
     hl: highlight, win: minutes, rf: refreshSec, ...seis.urlValues,
-  });
+  }, { active, defaults: { feeds: DEFAULT_FEED, win: 30, rf: 15, ...seis.urlDefaults } });
 
   const { view, error, lastUpdate, nextAt, loading } = useLiveData(minutes, refreshSec, active);
   const series = useMemo(() => aimFeeds(view, shown), [view, shown]);

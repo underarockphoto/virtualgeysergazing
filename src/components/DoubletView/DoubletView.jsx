@@ -50,7 +50,7 @@ export default function DoubletView({ active, dark }) {
     sel: mark ? `${toText(mark.a, true)}~${toText(mark.b, true)}` : null,
     avg: avgN,
     show: SHOW_KEYS.filter((k) => show[k]).join(','),
-  });
+  }, { active, defaults: { span: 24, avg: 7, show: SHOW_KEYS.join(',') } });
 
   // Refresh at most once a minute (GeyserTimes' rule)
   const [wait, setWait] = useState(0);

@@ -41,7 +41,8 @@ export default function SpectrogramView({ active, dark }) {
   const [request, setRequest] = useState(null);   // nothing downloads until Load is pressed
 
   const endMs = endText ? toMs(endText) : null;
-  useUrlSync('spec', { sta, comp, az: comp === 'H' ? az : null, span: spanId, db: range, end: endText || null });
+  useUrlSync('spec', { sta, comp, az: comp === 'H' ? az : null, span: spanId, db: range, end: endText || null },
+    { active, defaults: { sta: 'YNM', comp: 'Z', az: 0, span: '7d', db: 4 } });
 
   const endOrNow = Number.isFinite(endMs) ? endMs : null;
   const data = useSpectra(request);

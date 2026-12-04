@@ -3,11 +3,13 @@ import { SEIS_TRACES, DEFAULT_SEIS, DEFAULT_AZ, DEFAULT_EX_IDX, EX, SEIS_MODES }
 import { pick, pickAz, pickList } from './urlState';
 
 const IDS = SEIS_TRACES.map((t) => t.id);
+// what a link leaves out (the settings a fresh page starts with)
+export const SEIS_URL_DEFAULTS = { seis: IDS.filter((id) => DEFAULT_SEIS.includes(id)).join(','), az: DEFAULT_AZ, sm: 'overlay', ex: DEFAULT_EX_IDX };
 
 /**
  * Seismic panel settings: ticked traces, the free bearing, overlay/stacked and exaggeration.
  * Starts from a link's settings (`fromUrl.seis`, `.az`, `.sm`, `.ex`) when present.
- * `urlValues` is what to write back to the address bar.
+ * `urlValues` is what to write back to the address bar; `urlDefaults` are left out of it.
  */
 export function useSeismicSelection(fromUrl) {
   const [shown, setShown] = useState(() => {
@@ -22,5 +24,5 @@ export function useSeismicSelection(fromUrl) {
   const count = IDS.filter((id) => shown[id]).length;
   const urlValues = { seis: IDS.filter((id) => shown[id]).join(','), az, sm: mode, ex: exIdx };
 
-  return { shown, toggle, count, az, setAz, mode, setMode, exIdx, setExIdx, urlValues };
+  return { shown, toggle, count, az, setAz, mode, setMode, exIdx, setExIdx, urlValues, urlDefaults: SEIS_URL_DEFAULTS };
 }

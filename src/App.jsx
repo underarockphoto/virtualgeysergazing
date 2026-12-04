@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import './App.css';
 import TitleBar from './components/TitleBar/TitleBar';
 import NavBar, { TOOL_IDS } from './components/NavBar/NavBar';
@@ -6,7 +6,7 @@ import LiveView from './components/LiveView/LiveView';
 import ArchiveView from './components/ArchiveView/ArchiveView';
 import Toast from './components/Toast/Toast';
 import { useToast } from './components/Toast/useToast';
-import { readParam, useUrlSync } from './helpers/urlState';
+import { readParam, useUrlSync, clearTabParams } from './helpers/urlState';
 import { copyImage, saveImage } from './helpers/exportImages';
 import GrandCheck from './components/GrandCheck/GrandCheck';
 import StatsBanner from './components/StatsBanner/StatsBanner'
@@ -14,6 +14,8 @@ import OblongGiant from './components/OblongGiant/OblongGiant';
 import DoubletView from './components/DoubletView/DoubletView';
 import SpectrogramView from './components/SpectrogramView/SpectrogramView';
 
+// tabs that keep their settings in the link
+const URL_TABS = ['live', 'archive', 'spectro', 'doublet'];
 const TITLES = { live: 'YGH Monitor', archive: 'YGH Archive', grand: 'YGH Grand Checker', oblong: 'Oblong & Giant', doublet: 'Doublet Thumping', spectro: 'YGH Spectrograms' };
 /** YGH Tools: the live monitor and the archive viewer, one shown at a time. */
 export default function App() {
@@ -28,7 +30,9 @@ export default function App() {
     setTool('archive');
   }
 
-  useUrlSync('', { tool, theme: dark ? 'dark' : 'light' });
+  useUrlSync('', { tool: tool === 'live' ? null : tool, theme: dark ? null : 'light' });
+  // tabs that keep no settings in the link: clear the last tab's
+  useEffect(() => { if (!URL_TABS.includes(tool)) clearTabParams(); }, [tool]);
 
   return (
     <>

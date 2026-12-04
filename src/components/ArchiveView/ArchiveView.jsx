@@ -25,7 +25,7 @@ import { useFeedSelection } from '../../helpers/useFeedSelection';
 import { useSeismicSelection } from '../../helpers/useSeismicSelection';
 import SeismicTable from '../SeismicTable/SeismicTable';
 import { useElementSize } from '../../helpers/useElementSize';
-import { JUMP_PAD_MIN } from '../../helpers/config';
+import { JUMP_PAD_MIN, DEFAULT_FEED } from '../../helpers/config';
 import styles from './ArchiveView.module.css';
 
 /** The archive viewer: load a past range (or find an eruption), then scroll through it. */
@@ -68,7 +68,7 @@ export default function ArchiveView({ active, dark, jumpTo }) {
     end: range ? toText(range.end) : null,
     at: view ? toText(ws, true) : Number.isFinite(urlAt) ? fromUrl.at : null,
     win: win.spanMin, feeds: shownIds, hl: highlight, ...seis.urlValues, mk: mk.urlValue,
-  });
+  }, { active, defaults: { win: 10, feeds: DEFAULT_FEED, ...seis.urlDefaults } });
 
   // worked out once for the whole range…
   // eslint-disable-next-line react-hooks/exhaustive-deps
