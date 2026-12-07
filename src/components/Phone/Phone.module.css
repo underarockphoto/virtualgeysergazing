@@ -1,0 +1,45 @@
+/* The phone layout's header, tab bar, share menu and lists (see helpers/useIsPhone.js for the width). */
+.header {
+  position: sticky; top: 0; z-index: 30;
+  display: flex; align-items: center; gap: 6px;
+  height: 52px; padding: 0 4px 0 14px;
+  padding-top: env(safe-area-inset-top);
+  background: var(--bg); border-bottom: 1px solid color-mix(in srgb, var(--border) 45%, transparent);
+}
+.headerTitle { flex: 1; min-width: 0; margin: 0; font-size: 19px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.iconBtn { width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; padding: 0; border: 0 !important; border-radius: 10px !important; background: none !important; color: var(--fg) !important; opacity: 0.85; }
+.iconOn { background: var(--control-bg) !important; opacity: 1; }
+
+.shareWrap { position: relative; }
+.menu {
+  position: absolute; top: 48px; right: -40px; z-index: 40; width: 250px; padding: 6px 0;
+  border-radius: 14px; background: var(--control-bg); border: 1px solid var(--border);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+}
+.menu button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 50px; padding: 0 14px;
+  border: 0; border-radius: 0; background: none; color: var(--fg); font-size: 15px; text-align: left; }
+.menu button + button { border-top: 1px solid color-mix(in srgb, var(--border) 40%, transparent); }
+.menu small { display: block; font-size: 11px; opacity: 0.65; }
+
+.tabBar {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
+  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
+  padding: 4px 6px calc(6px + env(safe-area-inset-bottom));
+  background: var(--bg); border-top: 1px solid color-mix(in srgb, var(--border) 45%, transparent);
+}
+.tabBtn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 50px;
+  padding: 0; border: 0 !important; background: none !important; color: var(--muted) !important; font-size: 11px !important; }
+.tabOn { color: #4ea1ff !important; font-weight: 600; }
+.scrim { position: fixed; inset: 0; z-index: 28; background: rgba(0, 0, 0, 0.35); }
+.sheet {
+  position: fixed; left: 8px; right: 8px; bottom: calc(66px + env(safe-area-inset-bottom)); z-index: 29;
+  display: flex; flex-direction: column; padding: 6px 0; border-radius: 14px;
+  background: var(--control-bg); border: 1px solid var(--border);
+}
+.sheet > * { min-height: 48px; padding: 0 16px; display: flex; align-items: center; border: 0; border-radius: 0;
+  background: none; color: var(--fg); font-size: 15px; text-align: left; text-decoration: none; }
+.sheet > * + * { border-top: 1px solid color-mix(in srgb, var(--border) 40%, transparent); }
+.sheetOn { font-weight: 700; color: #4ea1ff !important; }
+
+/* space under the page so the tab bar doesn't cover the end of it */
+.tabSpacer { height: calc(72px + env(safe-area-inset-bottom)); }

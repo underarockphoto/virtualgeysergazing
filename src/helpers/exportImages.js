@@ -35,6 +35,42 @@ export async function copyImage(el, notify) {
   }
 }
 
+/** The plots of the tab that's open (its [data-plots] area), for the Share menu. */
+export function activePlots() {
+  return document.querySelector('.ygh-app [data-view="active"] [data-plots]')
+    ?? document.querySelector('.ygh-app [data-view="active"]');
+}
+
+/**
+ * Save the element as an image. Where the browser can share files (phones), this opens the phone's
+ * share menu (Save Image, Files, Messages…); otherwise it downloads YGH_<park time>.png.
+ */
+export async function shareOrSaveImage(el, notify) {
+  try {
+    const blob = await render(el);
+    const file = new File([blob], `YGH_${parkStamp()}.png`, { type: 'image/png' });
+    if (navigator.canShare?.({ files: [file] })) {
+      try { await navigator.share({ files: [file], title: 'YGH plots' }); }
+      catch (e) { if (e.name !== 'AbortError') throw e; } // closing the share menu isn't an error
+      return;
+    }
+    download(blob);
+    notify('Image saved');
+  } catch (e) {
+    console.error('shareOrSaveImage failed:', e);
+    notify('Couldn’t save image');
+  }
+}
+
+function download(blob) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `YGH_${parkStamp()}.png`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
 /** Download the element as YGH_<park time>.png. */
 export async function saveImage(el, notify) {
   try {

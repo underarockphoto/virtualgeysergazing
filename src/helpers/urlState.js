@@ -5,7 +5,7 @@ const INITIAL = new URLSearchParams(window.location.search);
 
 // Short links: the address bar holds only `tool` (left out for the live view), `theme` (left out for dark)
 // and the open tab's own settings, without a prefix and only where they differ from that tab's defaults,
-// e.g. ?tool=archive&start=2026-12-03T14:00&end=2026-12-03T16:00&feeds=grand
+// e.g. ?tool=archive&start=2026-12-03T14:00&end=1600&mk=143012,1447~Grand&feeds=grand
 // Older links with prefixed keys (archive.start=…) still open.
 const TAB_OF = { live: 'live', archive: 'archive', spec: 'spectro', doublet: 'doublet' };
 const GLOBAL = new Set(['tool', 'theme']);

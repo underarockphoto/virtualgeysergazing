@@ -4,6 +4,8 @@ import { TOP_H, BOTTOM_H, SEIS_BAR_H, LANE_H } from '../../helpers/config';
 import { draw, SEIS_TOP } from '../../helpers/plot/draw';
 import { useElementSize } from '../../helpers/useElementSize';
 import styles from './Plot.module.css';
+import { useIsPhone } from '../../helpers/useIsPhone';
+import { FeedKey, SeisKey } from './PlotKey';
 
 /**
  * The infrasound + seismic canvas with the seismic controls in the strip between the panels.
@@ -12,8 +14,11 @@ import styles from './Plot.module.css';
  *  - `noise`: noiseLevel(...) points for the bar under the infrasound plot
  *  - `canvasRef` / `canvasProps`: for pages that handle the mouse on the plot (the archive)
  *  - `children`: overlays drawn on top (hover line, messages)
+ *  - phones: a key line under each panel that also picks what's plotted (see PlotKey): `feedShown` and
+ *    `onToggleFeed` (the feed selection), `onHighlight`, and `keyValue(pts)` for each feed's number
  */
-export default function Plot({ view, series, highlight, seis, gaps, noise, dark, seismic, canvasRef, canvasProps, children }) {
+export default function Plot({ view, series, highlight, onHighlight, feedShown, onToggleFeed, keyValue, seis, gaps, noise, dark, seismic, canvasRef, canvasProps, children }) {
+  const phone = useIsPhone();
   const ownRef = useRef(null);
   const ref = canvasRef ?? ownRef;
   const barRef = useRef(null);
@@ -32,8 +37,15 @@ export default function Plot({ view, series, highlight, seis, gaps, noise, dark,
       <canvas ref={ref} {...canvasProps} className={styles.canvas}
               style={{ ...canvasProps?.style, height: TOP_H + barH + seisH }} />
       <SeismicControls barRef={barRef} mode={seismic.mode} setMode={seismic.setMode}
-                       exIdx={seismic.exIdx} setExIdx={seismic.setExIdx} style={{ top: SEIS_TOP + 4 }} />
+                       exIdx={seismic.exIdx} setExIdx={seismic.setExIdx} style={{ top: SEIS_TOP + 4 }}
+                       lead={phone && feedShown ? (
+                         <div className={styles.barKey}>
+                           <FeedKey series={series} shown={feedShown} onToggle={onToggleFeed} highlight={highlight}
+                                    onHighlight={onHighlight} dark={dark} valueOf={keyValue} />
+                         </div>
+                       ) : null} />
       {children}
+      {phone && feedShown && <SeisKey seismic={seismic} set={seis} dark={dark} />}
     </div>
   );
 }

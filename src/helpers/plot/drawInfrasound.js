@@ -12,6 +12,7 @@ const LOG_MIN = 0.5, LOG_MAX = 300; // y range, × noise
  */
 export function drawInfrasound(g, box, view, series, highlight, gaps, theme, noise = null) {
   const { L, T, pw, ph, xOf } = box;
+  const showLabels = box.labels !== false; // false on phones: no right margin for them
   const barY = T + ph + 3;
   const lo = Math.log10(LOG_MIN), hi = Math.log10(LOG_MAX);
   const yOf = (v) => T + ph - ((Math.log10(Math.min(LOG_MAX, Math.max(LOG_MIN, v))) - lo) / (hi - lo)) * ph;
@@ -50,14 +51,14 @@ export function drawInfrasound(g, box, view, series, highlight, gaps, theme, noi
     labels[i].y = Math.min(labels[i].y, i === labels.length - 1 ? lowest : labels[i + 1].y - 14);
   }
   g.textAlign = 'left';
-  for (const { feed, y, on } of labels) {
+  if (showLabels) for (const { feed, y, on } of labels) {
     g.fillStyle = colorOf(feed, theme.dark); g.fillRect(L + pw + 6, y - 4, 8, 8);
     g.fillStyle = theme.text;
     g.font = `${on ? '600 ' : ''}12px system-ui, sans-serif`;
     g.fillText(feed.name, L + pw + 18, y + 4);
   }
   g.font = '12px system-ui, sans-serif';
-  if (noiseNow != null) {
+  if (showLabels && noiseNow != null) {
     const y = barY + NOISE_BAR_H / 2;
     g.fillStyle = noiseColor(noiseNow, theme); g.fillRect(L + pw + 6, y - 4, 8, 8);
     g.fillStyle = theme.text; g.fillText(`Noise ${Math.round(noiseNow)}%`, L + pw + 18, y + 4);

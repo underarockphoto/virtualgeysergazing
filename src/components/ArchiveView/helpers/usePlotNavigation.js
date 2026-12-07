@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { L, R } from '../../../helpers/plot/draw';
+import { L, rightMargin } from '../../../helpers/plot/draw';
 import { pointerTime } from '../../../helpers/plot/plotTime';
 
 /**
@@ -17,7 +17,7 @@ export function usePlotNavigation({ canvasRef, view, ws, span, setStart, moveBy,
   const [hover, setHover] = useState(null); // { x, t }
   const [dragging, setDragging] = useState(false);
 
-  const plotW = () => canvasRef.current.clientWidth - L - R;
+  const plotW = () => canvasRef.current.clientWidth - L - rightMargin(canvasRef.current.clientWidth);
   const at = (e) => pointerTime(canvasRef.current, e, ws, ws + span);
 
   const canvasProps = {

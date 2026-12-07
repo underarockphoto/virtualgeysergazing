@@ -1,29 +1,32 @@
 import { useState } from 'react';
-import { toMs, toText } from '../../../helpers/time';
+import { fromShort, shortTime } from '../../../helpers/time';
 
 let nextId = 1;
 const byTime = (a, b) => a.t - b.t;
 
-/** "2026-11-07T13:44:30~Start,…" ↔ [{ id, t, label }] (labels are URL-encoded, so commas in them are safe). */
-export function decodeMarkers(text) {
+/**
+ * "134430~Start,1351,…" ↔ [{ id, t, label }]: times of day in the loaded range (read against its start,
+ * `baseMs`; older links' full stamps still work). Labels are URL-encoded, so commas in them are safe.
+ */
+export function decodeMarkers(text, baseMs) {
   if (!text) return [];
   return text.split(',').map((part) => {
     const i = part.indexOf('~');
-    const t = toMs(i < 0 ? part : part.slice(0, i));
+    const t = fromShort(i < 0 ? part : part.slice(0, i), baseMs);
     let label = '';
     try { label = i < 0 ? '' : decodeURIComponent(part.slice(i + 1)); } catch { /* keep it blank */ }
     return Number.isFinite(t) ? { id: nextId++, t, label } : null;
   }).filter(Boolean).sort(byTime);
 }
 export const encodeMarkers = (markers) =>
-  markers.map((m) => `${toText(m.t, true)}${m.label ? `~${encodeURIComponent(m.label)}` : ''}`).join(',');
+  markers.map((m) => `${shortTime(m.t)}${m.label ? `~${encodeURIComponent(m.label)}` : ''}`).join(',');
 
 /**
  * Points on the archive plot. Any two can be picked to show the time between them.
  * Points start from the link (`initial` text) and are written back through `urlValue`.
  */
-export function useMarkers(initial) {
-  const [markers, setMarkers] = useState(() => decodeMarkers(initial));
+export function useMarkers(initial, baseMs) {
+  const [markers, setMarkers] = useState(() => decodeMarkers(initial, baseMs));
   const [picked, setPicked] = useState([]); // ids, at most two
 
   const add = (t) => setMarkers((ms) => [...ms, { id: nextId++, t, label: '' }].sort(byTime));

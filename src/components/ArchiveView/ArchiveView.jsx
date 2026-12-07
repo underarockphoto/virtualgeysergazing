@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ViewLayout, Section, Note } from '../Layout/Layout';
+import { useIsPhone } from '../../helpers/useIsPhone';
 import FeedTable from '../FeedTable/FeedTable';
 import Plot from '../Plot/Plot';
 import EruptionSearch from './EruptionSearch';
@@ -20,7 +21,7 @@ import { aimFeeds } from '../../helpers/aim';
 import { noiseInView } from '../../helpers/seismo/noise';
 import { seismicTraces } from '../../helpers/seismicTraces';
 import { infrasoundGaps, seismicGaps, clipGaps } from '../../helpers/gaps';
-import { clock, toText } from '../../helpers/time';
+import { clock, toText, shortTime } from '../../helpers/time';
 import { useUrlSync, pick } from '../../helpers/urlState';
 import { useFeedSelection } from '../../helpers/useFeedSelection';
 import { useSeismicSelection } from '../../helpers/useSeismicSelection';
@@ -31,6 +32,7 @@ import styles from './ArchiveView.module.css';
 
 /** The archive viewer: load a past range (or find an eruption), then scroll through it. */
 export default function ArchiveView({ active, dark, jumpTo, notify }) {
+  const phone = useIsPhone(); // phone: the search and range go above the plots
   // what the user has chosen
   const { shown, highlight, setHighlight, toggleFeed, showAndHighlight, shownIds } = useFeedSelection(urlFeeds, fromUrl.hl);
   const seis = useSeismicSelection(fromUrl);
@@ -62,7 +64,7 @@ export default function ArchiveView({ active, dark, jumpTo, notify }) {
   }, [active]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // points on the plot
-  const mk = useMarkers(fromUrl.mk);
+  const mk = useMarkers(fromUrl.mk, urlRange?.startMs);
   useEffect(() => { mk.clearPicks(); }, [view]); // eslint-disable-line react-hooks/exhaustive-deps
 
   function findEruption({ feedId, eruptionMs, startMs, endMs }) {
@@ -77,8 +79,8 @@ export default function ArchiveView({ active, dark, jumpTo, notify }) {
   const inRange = range ? mk.markers.filter((m) => m.t >= range.start && m.t <= range.end) : mk.markers;
   useUrlSync('archive', {
     start: range ? toText(range.start) : null,
-    end: range ? toText(range.end) : null,
-    at: view ? toText(ws, true) : Number.isFinite(urlAt) ? fromUrl.at : null,
+    end: range ? shortTime(range.end) : null,
+    at: view ? (ws > view.start ? shortTime(ws) : null) : Number.isFinite(urlAt) ? shortTime(urlAt) : null,
     win: win.spanMin, feeds: shownIds, hl: highlight, ...seis.urlValues, mk: encodeMarkers(inRange),
   }, { active, defaults: { win: 10, feeds: DEFAULT_FEED, ...seis.urlDefaults } });
 
@@ -124,7 +126,8 @@ export default function ArchiveView({ active, dark, jumpTo, notify }) {
     nav.onKeyDown(e);
   };
 
-  const sidebar = (
+  // the eruption search and the range: in the sidebar, or above the plots on a phone
+  const finders = (
     <>
       <Section title="Find An Eruption">
         <EruptionSearch onFind={findEruption} loading={loading} />
@@ -135,6 +138,14 @@ export default function ArchiveView({ active, dark, jumpTo, notify }) {
         {error && <Note error>{error}</Note>}
         {view && <Note>Loaded {clock(view.start, 'MMM d HH:mm')} – {clock(view.end, 'HH:mm ZZZZ')}</Note>}
       </Section>
+    </>
+  );
+
+  const sidebar = (
+    <>
+      {!phone && finders}
+      {!phone && ( /* phones pick sources in the plot's keys */
+        <>
       <Section title="Infrasound Targets">
         <FeedTable shown={shown} onToggle={toggleFeed} highlight={highlight} onHighlight={setHighlight}
                    series={series} dark={dark} radioName="archive-highlight"
@@ -146,6 +157,8 @@ export default function ArchiveView({ active, dark, jumpTo, notify }) {
         <Note>Click the plot to add a point · click two tags for the time between them · right-click a tag for its levels, name or remove · right-click the plot to see the levels there without saving.</Note>
         <Note>Drag the plot or swipe sideways to scroll · ← → keys (Shift for a whole window) · Esc clears the picked points.</Note>
       </Section>
+        </>
+      )}
       <Section title="GeyserTimes Entries">
         <Note>Right-click a point, choose the geyser and press <b>Enter…</b> to open the GeyserTimes form with the entry
           (pick the end point too for a duration). On the form, click this bookmark to fill it in, check it, then Submit:</Note>
@@ -175,7 +188,7 @@ export default function ArchiveView({ active, dark, jumpTo, notify }) {
   );
 
   return (
-    <ViewLayout active={active} sidebar={sidebar} tabIndex={0} onKeyDown={onKeyDown}>
+    <ViewLayout active={active} sidebar={sidebar} top={phone ? finders : null} tabIndex={0} onKeyDown={onKeyDown}>
       <Section title="Data Overview" extra={windowControls}>
         {view && (
           <Overview view={view} series={fullSeries} wave={overviewWave} gaps={fullGaps} highlight={highlight}
@@ -183,7 +196,8 @@ export default function ArchiveView({ active, dark, jumpTo, notify }) {
         )}
       </Section>
       <Section title="Infrasound Viewer">
-        <Plot view={winView} series={series} highlight={highlight} seis={set} seismic={seis} gaps={gaps} noise={noise} dark={dark}
+        <Plot view={winView} series={series} highlight={highlight} onHighlight={setHighlight}
+              feedShown={shown} onToggleFeed={toggleFeed} seis={set} seismic={seis} gaps={gaps} noise={noise} dark={dark}
               canvasRef={canvasRef} canvasProps={canvasProps}>
           {!view && <div className={styles.empty}>{loading ? 'Downloading from EarthScope…' : 'No data loaded yet'}</div>}
           {view && <PlotMarks canvas={canvasRef.current} ws={ws} we={we} mk={mk} levelsAt={levelsAt} dark={dark} panel={panel} setPanel={setPanel} />}

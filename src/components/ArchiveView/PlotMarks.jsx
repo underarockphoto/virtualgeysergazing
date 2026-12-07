@@ -5,6 +5,7 @@ import { formatDuration } from './helpers/useMarkers';
 import { useState } from 'react';
 import { GT_GEYSERS, lastGeyser, buildEntry, openEntry, gtDuration, entryLink } from '../../helpers/gtEntry';
 import styles from './Markers.module.css';
+import { useIsPhone } from '../../helpers/useIsPhone';
 
 const PANEL_W = 230; // flip the panel to the left of its line when it would run off the plot
 
@@ -17,6 +18,7 @@ const PANEL_W = 230; // flip the panel to the left of its line when it would run
  * `levelsAt(t)` = makeLevelsAt(...): each shown feature's average and the background noise at t.
  */
 export default function PlotMarks({ canvas, ws, we, mk, levelsAt, dark, panel, setPanel }) {
+  const phone = useIsPhone(); // no right-click on a phone: tapping a tag picks it and opens its panel
   if (!canvas) return null;
   const { markers, picked, measure, togglePick, rename, remove } = mk;
   const x = (t) => timeToX(canvas, t, ws, we);
@@ -37,7 +39,7 @@ export default function PlotMarks({ canvas, ws, we, mk, levelsAt, dark, panel, s
         <div key={m.id} className={styles.marker} style={{ left: x(m.t) }}>
           <button type="button" className={`${styles.markerTag} ${picked.includes(m.id) ? styles.picked : ''}`}
                   title="Click to pick (two = the time between) · right-click for levels, name and remove"
-                  onClick={() => togglePick(m.id)}
+                  onClick={() => { togglePick(m.id); if (phone) setPanel({ id: m.id }); }}
                   onContextMenu={(e) => { e.preventDefault(); setPanel({ id: m.id }); }}>
             <span className={styles.tagTime}>{clock(m.t)}</span>
             {m.label && <span className={styles.tagLabel}>{m.label}</span>}
@@ -60,7 +62,7 @@ export default function PlotMarks({ canvas, ws, we, mk, levelsAt, dark, panel, s
           </div>
           {point && (
             <div className={styles.nameRow}>
-              <input autoFocus list="ygh-marker-labels" value={point.label} placeholder="name"
+              <input autoFocus={!phone} list="ygh-marker-labels" value={point.label} placeholder="name"
                      aria-label={`Name for the point at ${clock(point.t)}`}
                      onChange={(e) => rename(point.id, e.target.value)} />
               <datalist id="ygh-marker-labels">{MARKER_LABELS.map((l) => <option key={l} value={l} />)}</datalist>

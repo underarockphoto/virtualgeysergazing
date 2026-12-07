@@ -1,7 +1,7 @@
 import { DIM, colorOf } from '../../../helpers/config';
 import { setupCanvas, drawTimeAxis, drawGaps } from '../../../helpers/plot/canvas';
 import { plotTheme } from '../../../helpers/plot/theme';
-import { L, R } from '../../../helpers/plot/draw';
+import { L, rightMargin } from '../../../helpers/plot/draw';
 
 const LOG_MIN = 0.7, LOG_MAX = 300;
 
@@ -11,6 +11,7 @@ const LOG_MIN = 0.7, LOG_MAX = 300;
  * Uses the same left/right margins as the main plot so times line up.
  */
 export function drawOverview(canvas, { view, series, wave, gaps, highlight, ws, we }) {
+  const R = rightMargin(canvas.clientWidth);
   if (!view || canvas.clientWidth - L - R <= 0) return; // hidden: leave the canvas alone
   const { g, W, H } = setupCanvas(canvas);
   const theme = plotTheme(canvas);

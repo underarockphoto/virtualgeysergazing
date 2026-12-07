@@ -5,7 +5,7 @@ import Plot from '../Plot/Plot';
 import UpdateStatus from './UpdateStatus';
 import { useLiveData } from './useLiveData';
 import { currentF, currentRms, infrasoundDataEnd } from './liveMetrics';
-import { FEEDS, DEFAULT_FEED } from '../../helpers/config';
+import { FEED_KEYS, DEFAULT_FEED } from '../../helpers/config';
 import { aimFeeds } from '../../helpers/aim';
 import { noiseInView } from '../../helpers/seismo/noise';
 import { seismicTraces } from '../../helpers/seismicTraces';
@@ -15,26 +15,29 @@ import SeismicTable from '../SeismicTable/SeismicTable';
 import { pointerTime } from '../../helpers/plot/plotTime';
 import { clock } from '../../helpers/time';
 import styles from './LiveView.module.css';
+import StatsBanner from '../StatsBanner/StatsBanner';
+import { useIsPhone } from '../../helpers/useIsPhone';
+import ls from '../Phone/Lines.module.css';
 
 const WINDOWS = [10, 30, 60];         // minutes shown
 const REFRESHES = [10, 15, 30, 60];   // seconds between downloads
-const AIMED = FEEDS.filter((f) => f.bearing != null).map((f) => f.id);
 
 // settings from the link the page was opened with (live.feeds, .hl, .win, .rf, .seis, .az, .sm, .ex)
 const fromUrl = readParams('live');
-const urlFeeds = pickList(fromUrl.feeds, AIMED);
+const urlFeeds = pickList(fromUrl.feeds, FEED_KEYS);
 
 /** The live monitor: the latest 10–60 minutes, refreshed on a timer while this tab is shown. */
 export default function LiveView({ active, dark, onOpenInArchive }) {
+  const phone = useIsPhone();
   const [shown, setShown] = useState(() =>
-    Object.fromEntries(FEEDS.map((f) => [f.id, urlFeeds ? urlFeeds.includes(f.id) : f.id === DEFAULT_FEED])));
+    Object.fromEntries(FEED_KEYS.map((k) => [k, urlFeeds ? urlFeeds.includes(k) : k === DEFAULT_FEED])));
   const [highlight, setHighlight] = useState(() => (urlFeeds?.includes(fromUrl.hl) ? fromUrl.hl : null));
   const [minutes, setMinutes] = useState(() => pick(fromUrl.win, WINDOWS, 30));
   const [refreshSec, setRefreshSec] = useState(() => pick(fromUrl.rf, REFRESHES, 15));
   const seis = useSeismicSelection(fromUrl);
 
   useUrlSync('live', {
-    feeds: FEEDS.filter((f) => shown[f.id]).map((f) => f.id).join(','),
+    feeds: FEED_KEYS.filter((k) => shown[k]).join(','),
     hl: highlight, win: minutes, rf: refreshSec, ...seis.urlValues,
   }, { active, defaults: { feeds: DEFAULT_FEED, win: 30, rf: 15, ...seis.urlDefaults } });
 
@@ -92,17 +95,47 @@ export default function LiveView({ active, dark, onOpenInArchive }) {
     style: { cursor: view ? 'pointer' : 'default' },
   };
 
+  const plot = (
+    <Plot view={view} series={series} highlight={highlight} onHighlight={setHighlight} keyValue={currentF}
+          feedShown={shown} onToggleFeed={toggleFeed} seis={set} seismic={seis} noise={noise} dark={dark}
+          canvasRef={canvasRef} canvasProps={canvasProps}>
+      {hover && (
+        <div className={styles.hoverLine} style={{ left: hover.x }}>
+          <span className={styles.hoverLabel}>{clock(hover.t)} · {phone ? 'tap' : 'click'} to open in the archive</span>
+        </div>
+      )}
+    </Plot>
+  );
+
+  if (phone) {
+    // phone: geysers, the shared time settings, the plots, then the lists
+    return (
+      <div className={styles.phoneView} hidden={!active} data-view={active ? 'active' : undefined}>
+        <StatsBanner lines dark={dark} active={active} />
+        <div className={styles.timeBar} role="group" aria-label="Time">
+          <span className={styles.muted}>Window</span>
+          <div className={styles.seg} role="group" aria-label="Window">
+            {WINDOWS.map((m) => (
+              <button key={m} type="button" aria-pressed={minutes === m} className={minutes === m ? styles.segOn : ''}
+                      onClick={() => setMinutes(m)}>{m}m</button>
+            ))}
+          </div>
+          <label className={styles.refresh}><span className={styles.muted}>Refresh</span>
+            <select value={refreshSec} onChange={(e) => setRefreshSec(Number(e.target.value))}>
+              {REFRESHES.map((r) => <option key={r} value={r}>{r} s</option>)}
+            </select>
+          </label>
+        </div>
+        {error && <div className={ls.card}><Note error>{error}</Note></div>}
+        <div className={styles.phonePlot} data-plots>{plot}</div>
+      </div>
+    );
+  }
+
   return (
     <ViewLayout active={active} sidebar={sidebar}>
       <Section title="Infrasound Viewer">
-        <Plot view={view} series={series} highlight={highlight} seis={set} seismic={seis} noise={noise} dark={dark}
-              canvasRef={canvasRef} canvasProps={canvasProps}>
-          {hover && (
-            <div className={styles.hoverLine} style={{ left: hover.x }}>
-              <span className={styles.hoverLabel}>{clock(hover.t)} · click to open in the archive</span>
-            </div>
-          )}
-        </Plot>
+        {plot}
       </Section>
     </ViewLayout>
   );

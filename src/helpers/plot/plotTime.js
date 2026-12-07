@@ -1,8 +1,8 @@
-import { L, R } from './draw';
+import { L, rightMargin } from './draw';
 
 /** Pixel x (from the canvas's left edge) → time, for a plot showing [start, end]. */
 export function xToTime(canvas, x, start, end) {
-  const pw = canvas.clientWidth - L - R;
+  const pw = canvas.clientWidth - L - rightMargin(canvas.clientWidth);
   return { x, t: start + ((x - L) / pw) * (end - start), inside: x >= L && x <= L + pw };
 }
 
@@ -13,6 +13,6 @@ export function pointerTime(canvas, e, start, end) {
 
 /** Time → pixel x (from the canvas's left edge). */
 export function timeToX(canvas, t, start, end) {
-  const pw = canvas.clientWidth - L - R;
+  const pw = canvas.clientWidth - L - rightMargin(canvas.clientWidth);
   return L + ((t - start) / (end - start)) * pw;
 }

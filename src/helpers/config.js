@@ -1,15 +1,19 @@
 // Settings shared by the live view and the archive.
 
-import pkg from '../../package.json';
+import { CHANGELOG } from './changelog';
 
-export const APP_VERSION = `V ${pkg.version}`;   // set the version in package.json
+export const APP_VERSION = `V ${CHANGELOG[0].version}`;   // add a new entry at the top of helpers/changelog.js
 export const TIME_ZONE = 'America/Denver'; // park time; every clock in the app is shown in this zone
 
 // Infrasound targets: one beam per bearing from YGH, with a light- and dark-theme colour.
 // avgDurMin = typical eruption length, used by the archive's eruption search.
 // band = this feed's own frequency band [low, high] Hz (default INFRA_BAND); speed = its own sound speed (default SOUND_SPEED).
+// minHz = offer a "<minHz> Hz min" checkbox that raises the band's low end (for windy days); see feedBand().
 //   Old Faithful and Beehive use 8–24 Hz: most of their sound is above 12 Hz, below ~4.5 Hz a steady sound from the WSW
 //   swamps them, and 8–24 Hz tells the two apart about 3× better than 3–12 Hz (Nov 2026: 19 OF, 6 Beehive eruptions).
+//   Old Faithful uses 18–35 Hz: Doublet Pool's thumping is heard from the same bearing (155–165°), at 5–18 Hz,
+//   so it can't be aimed away from; above 18 Hz it adds nothing, and OF is as strong there (Dec 3–4 2026).
+//   Geyser Hill (Giantess to Lion, 155–185°) is the whole band the sensors record (1–45 Hz), i.e. no band filter.
 export const INFRA_BAND = [3, 12];   // default infrasound band (Hz); also the band the noise bar measures
 export const SOUND_SPEED = 335;      // m/s; arrivals from Old Faithful and Beehive measured 329–341
 export const GT_DEFAULT_COUNT = 10;
@@ -25,8 +29,8 @@ export const FEEDS = [
   { id: 'giant',    name: 'Giant / Mastiff / Oblong', bearing: 300, band:[5,24],avgDurMin: 65, light: '#2a78d6', dark: '#3987e5', gt:{name:'Giant', count:5, window:true} },
   { id: 'grand',    name: 'Grand',           bearing: 274, band:[8,20],avgDurMin: 13, light: '#eda100', dark: '#c98500', gt:{name:'Grand', count:15,  window:true} },
   { id: 'castle',   name: 'Castle',          bearing: 238, band:[8,24],avgDurMin: 45, light: '#e87ba4', dark: '#d55181', gt:{name:'Castle', count:15, window:true, split:{ classify:'majorMinor', noWindowAfter:['minor', null], noWindowNote:' · unpredictable', unreported:'Not reported major/minor' }}  },
-  { id: 'of',       name: 'Old Faithful',    bearing: 160, band: [10, 30], avgDurMin: 5,  light: '#008300', dark: '#008300', gt:{name:'Old Faithful', count:40, maxIntervalMin:140, window:true, split:{ classify:'longShort', unreported:'Not reported long/short' }}  },
-  { id: 'giantess', name: 'Giantess',        bearing: 155,                light: '#eb6834', dark: '#d95926', gt:{name:'Giantess', count:5, }  },
+  { id: 'of',       name: 'Old Faithful',    bearing: 160, band: [18, 35], avgDurMin: 5,  light: '#008300', dark: '#008300', gt:{name:'Old Faithful', count:40, maxIntervalMin:140, window:true, split:{ classify:'longShort', unreported:'Not reported long/short' }}  },
+  { id: 'hill',     name: 'Geyser Hill',     bearing: 170, band: [1, 45], minHz: 5, light: '#eb6834', dark: '#d95926' },
   { id: 'beehive',  name: 'Beehive',         bearing: 170, band: [10, 30], avgDurMin: 6,  light: '#1baf7a', dark: '#199e70', gt:{name:'Beehive', count:20,  window:true}  },
   { id: 'lion',     name: 'Lion',            bearing: 184, band: [10, 20], avgDurMin: 3,  light: '#6250d6', dark: '#9085e9', gt:{name:'Lion', count:5, maxIntervalMin:120, window:true,
     split:{ classify:'series', labels:{ followup:'follow-up' }, noWindowAfter:['minor'], passOver:['minor'], seriesGapMin:120, betweenText:'In between series' }}  },
@@ -34,6 +38,17 @@ export const FEEDS = [
   
 ];
 export const DEFAULT_FEED = 'giant'; // shown when nothing else is chosen
+
+// A feed's "<minHz> Hz min" checkbox is kept with the ticked feeds under this key (e.g. 'hill.min', also in links).
+export const minKey = (feed) => `${feed.id}.min`;
+// Everything that can be ticked in the targets table: the aimed feeds and their min checkboxes.
+export const FEED_KEYS = FEEDS.filter((f) => f.bearing != null)
+  .flatMap((f) => (f.minHz ? [f.id, minKey(f)] : [f.id]));
+/** The band a feed is beamed in, with its min checkbox (`shown[minKey]`) applied. */
+export const feedBand = (feed, shown = {}) => {
+  const band = feed.band ?? INFRA_BAND;
+  return feed.minHz && shown[minKey(feed)] ? [Math.max(band[0], feed.minHz), band[1]] : band;
+};
 export const colorOf = (feed, dark) => (dark ? feed.dark : feed.light);
 
 // Horizontal directions offered for the seismic trace (degrees clockwise from north).
