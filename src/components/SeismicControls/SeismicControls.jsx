@@ -5,9 +5,10 @@ import styles from './SeismicControls.module.css';
  * The strip across the top of the seismic panel: title, overlay/stacked and exaggeration.
  * (Which traces to show is in the sidebar's SeismicTable.) `barRef` lets the plot measure the strip.
  */
-export default function SeismicControls({ barRef, mode, setMode, exIdx, setExIdx, style }) {
+export default function SeismicControls({ barRef, mode, setMode, exIdx, setExIdx, style, lead }) {
   return (
     <div ref={barRef} className={styles.bar} style={style}>
+      {lead /* phones: the infrasound key, first in the strip */}
       <b className={styles.title}>Seismic Viewer</b>
       <div className={styles.toggle} role="group" aria-label="Seismic layout">
         {Object.entries(SEIS_MODES).map(([id, label]) => (

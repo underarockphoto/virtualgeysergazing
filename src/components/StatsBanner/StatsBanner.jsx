@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useState } from 'react';
 import GeyserTimesStats from '../GeyserTimesStats/GeyserTimesStats';
 import styles from './StatsBanner.module.css';
+import ls from '../Phone/Lines.module.css';
 
 const DEFAULT_IDS = ['giant', 'oblong', 'of', 'grand', 'beehive', 'castle', 'lion'];
 
@@ -19,7 +20,7 @@ function saveCompact(v) { try { localStorage.setItem(VIEW_KEY, v ? '1' : '0'); }
 const RANK = { in: 0, past: 1, before: 2 };
 
 /** A row of GeyserTimes cards that can be re-ordered by recent eruption or by window status, and condensed. */
-export default function StatsBanner({ ids = DEFAULT_IDS, active = true }) {
+export default function StatsBanner({ ids = DEFAULT_IDS, active = true, lines = false, dark = true }) {
   const [order, setOrder] = useState('listed');
   const [compact, setCompact] = useState(readCompact);
   const toggleCompact = () => setCompact((c) => { saveCompact(!c); return !c; });
@@ -44,6 +45,18 @@ export default function StatsBanner({ ids = DEFAULT_IDS, active = true }) {
     }
     return ids;
   }, [ids, order, status]);
+
+  if (lines) {
+    // phone: a card of thin lines, one per geyser, in the chosen order
+    return (
+      <section className={ls.card} aria-label="Geysers">
+        <h2 className={ls.cardTitle}>Geysers <span>from GeyserTimes</span></h2>
+        <ul className={`${ls.list} ${ls.rows}`}>
+          {sorted.map((id) => <GeyserTimesStats key={id} feedId={id} active={active} onStatus={onStatus} line dark={dark} />)}
+        </ul>
+      </section>
+    );
+  }
 
   return (
     <div>

@@ -1,0 +1,8 @@
+.status { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.dot { width: 9px; height: 9px; border-radius: 50%; flex: 0 0 auto; }
+.down { animation: blink 1.6s ease-in-out infinite; }
+@keyframes blink { 50% { opacity: 0.35; } }
+@media (prefers-reduced-motion: reduce) { .down { animation: none; } }
+.bar { margin-left: 20px; opacity: 0.9; }
+.pill { padding: 4px 10px; border-radius: 12px; background: var(--control-bg); }
+.pill .text { opacity: 0.85; }

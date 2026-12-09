@@ -2,7 +2,7 @@
 // GeyserTimes has no way for another site to submit an entry, so this opens its entry form with the
 // entry in the address (after #, which never leaves the browser), and a bookmark button (the
 // "bookmarklet" below) fills the form from it. You check the entry and press Submit yourself.
-import { clock, toText } from './time';
+import { clock, shortTime, toMs } from './time';
 
 export const GT_FORM = 'https://geysertimes.org/enterform.php';
 
@@ -49,8 +49,10 @@ export function buildEntry({ geyser, t, durMs, url }) {
 export function entryLink(t, endT) {
   const u = new URL(window.location.href);
   u.hash = '';
-  u.searchParams.set('mk', [t, endT].filter(Number.isFinite).map((x) => toText(x, true)).join(','));
-  u.searchParams.set('at', toText(t - 60e3, true));
+  u.searchParams.set('mk', [t, endT].filter(Number.isFinite).map(shortTime).join(','));
+  // window a minute before the start, unless that's before the loaded range (then it opens at the range start)
+  const rangeStart = toMs(u.searchParams.get('start'));
+  if (t - 60e3 > rangeStart) u.searchParams.set('at', shortTime(t - 60e3)); else u.searchParams.delete('at');
   return u.toString().replace(/%2C/gi, ',').replace(/%3A/gi, ':').replace(/%7E/gi, '~');
 }
 

@@ -12,4 +12,8 @@
 }
 .logoMark { height: 50px; width: 120px; object-fit: fill; margin-left: 10px; }
 .logoText { height: 50px; width: 120px; object-fit: fill; margin-right: 30px; }
-.version { margin-left: 20px; font-size: small; }
+.version {
+  margin-left: 20px; padding: 0; border: none; background: none; color: inherit;
+  font: inherit; font-size: small; cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px;
+}
+.version:hover { text-decoration-style: solid; }

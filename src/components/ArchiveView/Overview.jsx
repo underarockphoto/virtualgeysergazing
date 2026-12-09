@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { drawOverview } from './helpers/drawOverview';
-import { L, R } from '../../helpers/plot/draw';
+import { L, rightMargin } from '../../helpers/plot/draw';
 import { useElementSize } from '../../helpers/useElementSize';
 import styles from './ArchiveView.module.css';
 
@@ -19,7 +19,7 @@ export default function Overview({ view, series, wave, gaps, highlight, ws, we, 
 
   function timeAt(e) {
     const r = ref.current.getBoundingClientRect();
-    const f = (e.clientX - r.left - L) / (r.width - L - R);
+    const f = (e.clientX - r.left - L) / (r.width - L - rightMargin(r.width));
     return view.start + Math.min(1, Math.max(0, f)) * (view.end - view.start);
   }
 

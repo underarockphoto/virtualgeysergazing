@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { loadLatest } from './loadLatest';
 import { isLiveHeld, onLiveHold } from '../../helpers/downloadGate';
+import { reportStatus } from '../../helpers/yghStatus';
+import { infrasoundDataEnd } from './liveMetrics';
 
 const BACKOFF_START_SEC = 30, BACKOFF_MAX_SEC = 300;
 
@@ -49,12 +51,14 @@ export function useLiveData(minutes, refreshSec, active) {
         const v = await loadLatest(minutes);
         if (cancelled) return;
         setView(v); setError(''); setLastUpdate(Date.now());
+        reportStatus({ dataEnd: infrasoundDataEnd(v) }); // header dots and tab icon
         backoff = 0;
         schedule(refreshSec);
       } catch (e) {
         if (cancelled) return;
         backoff = backoff ? Math.min(BACKOFF_MAX_SEC, backoff * 2) : BACKOFF_START_SEC;
         setError(`${e.message || e} Trying again in ${backoff} s.`);
+        reportStatus({ error: e.message || String(e) });
         schedule(backoff);
       } finally {
         if (!cancelled) setLoading(false);

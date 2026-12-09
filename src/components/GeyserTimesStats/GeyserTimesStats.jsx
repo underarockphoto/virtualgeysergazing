@@ -3,7 +3,8 @@ import { useGeyserTimes } from './helpers/useGeyserTimes';
 import { formatSpan, windowStatus } from './helpers/intervals';
 import { useNow } from '../LiveView/useNow';
 import { clock } from '../../helpers/time';
-import { FEEDS, GT_DEFAULT_COUNT } from '../../helpers/config';
+import { FEEDS, GT_DEFAULT_COUNT, colorOf } from '../../helpers/config';
+import Icon from '../Phone/icons';
 import styles from './GeyserTimesStats.module.css';
 
 const MIN_COUNT = 2, MAX_COUNT = 50;
@@ -15,8 +16,11 @@ const STATUS_TEXT = { in: 'In window', past: 'Past window' };
  * The interval count can be changed on the card for now; it resets on reload.
  * `onStatus(feedId, { last, status, open, close })` reports to a parent that sorts the cards.
  * `compact`: only the time since, the window status and the post-eruption kind (the banner shows the credit).
+ * `line` (phone): one line, name and status; tapping it opens the full card below. `dark` colours its dot.
  */
-export default function GeyserTimesStats({ feedId, refreshMin = 5, active = true, onStatus, compact = false }) {
+export default function GeyserTimesStats({ feedId, refreshMin = 5, active = true, onStatus, compact: compactProp = false, line = false, dark = true }) {
+  const compact = compactProp && !line;
+  const [open, setOpen] = useState(false);
   const feed = FEEDS.find((f) => f.id === feedId);
   const gt = feed?.gt ?? {};
   const [count, setCount] = useState(gt.count ?? GT_DEFAULT_COUNT);
@@ -41,12 +45,8 @@ const { last, intervals, skipped, tooShort, summary, mode, loading, error } = us
 
   if (!feed) return <div className={styles.card}><div className={styles.error}>Unknown feature “{feedId}”</div></div>;
 
-  return (
-    <div className={`${styles.card} ${compact ? styles.compact : ''}`}>
-      <div className={styles.header}>
-        <span className={styles.title}>{feed.name}</span>
-        {win && win.status !== 'before' && <span className={`${styles.badge} ${styles[win.status]}`}>{STATUS_TEXT[win.status]}</span>}
-      </div>
+  const inner = (
+    <>
 
       {error && <div className={styles.error}>{error}</div>}
       {!last && !error && <div className={styles.muted}>{loading ? 'Loading from GeyserTimes…' : 'No recent eruptions found'}</div>}
@@ -110,6 +110,35 @@ const { last, intervals, skipped, tooShort, summary, mode, loading, error } = us
           Data: <a href="https://geysertimes.org" target="_blank" rel="noreferrer">GeyserTimes.org</a>
         </div>
       )}
+    </>
+  );
+
+  if (line) {
+    let status = error ? 'GeyserTimes unavailable' : !last ? (loading ? 'Loading…' : 'No recent eruptions') : `${formatSpan(now - last.time)} ago`;
+    if (last && win) {
+      status += win.status === 'in' ? ' · in window'
+        : win.status === 'before' ? ` · window in ${formatSpan(win.open - now)}` : ` · ${formatSpan(now - win.close)} late`;
+    }
+    return (
+      <li className={styles.line}>
+        <button type="button" className={styles.lineBtn} aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+          <span className={styles.lineDot} style={{ background: colorOf(feed, dark) }} />
+          <span className={styles.lineName}>{feed.name}</span>
+          <span className={`${styles.lineStatus} ${win?.status === 'in' ? styles.lineIn : win?.status === 'past' ? styles.linePast : ''}`}>{status}</span>
+          <Icon name={open ? 'chevDown' : 'chev'} size={18} />
+        </button>
+        {open && <div className={styles.lineBody}>{inner}</div>}
+      </li>
+    );
+  }
+
+  return (
+    <div className={`${styles.card} ${compact ? styles.compact : ''}`}>
+      <div className={styles.header}>
+        <span className={styles.title}>{feed.name}</span>
+        {win && win.status !== 'before' && <span className={`${styles.badge} ${styles[win.status]}`}>{STATUS_TEXT[win.status]}</span>}
+      </div>
+      {inner}
     </div>
   );
 }

@@ -48,6 +48,7 @@ function drawTrace(g, trace, { L, pw, mid, amp, fs, alpha, clipColor }) {
  */
 export function drawSeismic(g, box, view, set, gaps, theme, mode = 'overlay') {
   const { L, T, pw, ph, xOf } = box;
+  const showLabels = box.labels !== false; // false on phones: no right margin for them
   drawTimeAxis(g, { xOf, start: view.start, end: view.end, top: T, bottom: T + ph, labelY: T + ph + 18, theme });
   drawGaps(g, gaps, { xOf, top: T, bottom: T + ph, theme });
   verticalLabel(g, 'seismic, nm/s', 14, T + ph / 2, theme.ink);
@@ -84,7 +85,7 @@ export function drawSeismic(g, box, view, set, gaps, theme, mode = 'overlay') {
     // labels at the right, one per trace in this lane
     g.textAlign = 'left';
     const listed = mode === 'stacked' ? lane : traces; // overlay labels keep the table's order
-    listed.forEach((t, j) => {
+    if (showLabels) listed.forEach((t, j) => {
       const y = listed.length === 1 ? mid + 4 : top + 14 + j * 15;
       g.fillStyle = t.color; g.fillRect(L + pw + 6, y - 8, 8, 8);
       g.fillStyle = theme.text; g.fillText(oneScale ? t.label : `${t.label} ±${Math.round(t.half)}`, L + pw + 18, y);
