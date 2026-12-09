@@ -20,7 +20,7 @@ const BACKOFF_START_SEC = 30, BACKOFF_MAX_SEC = 300;
  *  - `lastUpdate` = when the last good data arrived (ms), `nextAt` = when the next fetch starts (ms)
  *  - `held` = true while paused for another download
  */
-export function useLiveData(minutes, refreshSec, active) {
+export function useLiveData(minutes, refreshSec, active, sta = 'YGH', seisSta = sta) {
   const [view, setView] = useState(null);
   const [error, setError] = useState('');
   const [lastUpdate, setLastUpdate] = useState(null);
@@ -29,6 +29,7 @@ export function useLiveData(minutes, refreshSec, active) {
   const [held, setHeld] = useState(isLiveHeld);
 
   useEffect(() => onLiveHold(setHeld), []);
+  useEffect(() => { setView(null); setLastUpdate(null); }, [sta, seisSta]); // don't show one station's data under another's name
 
   useEffect(() => {
     if (!active || held) { setNextAt(null); return undefined; }
@@ -48,17 +49,17 @@ export function useLiveData(minutes, refreshSec, active) {
       setNextAt(null);
       setLoading(true);
       try {
-        const v = await loadLatest(minutes);
+        const v = await loadLatest(minutes, sta, seisSta);
         if (cancelled) return;
         setView(v); setError(''); setLastUpdate(Date.now());
-        reportStatus({ dataEnd: infrasoundDataEnd(v) }); // header dots and tab icon
+        reportStatus({ sta, dataEnd: infrasoundDataEnd(v) }); // header dots and tab icon
         backoff = 0;
         schedule(refreshSec);
       } catch (e) {
         if (cancelled) return;
         backoff = backoff ? Math.min(BACKOFF_MAX_SEC, backoff * 2) : BACKOFF_START_SEC;
         setError(`${e.message || e} Trying again in ${backoff} s.`);
-        reportStatus({ error: e.message || String(e) });
+        reportStatus({ sta, error: e.message || String(e) });
         schedule(backoff);
       } finally {
         if (!cancelled) setLoading(false);
@@ -67,7 +68,7 @@ export function useLiveData(minutes, refreshSec, active) {
 
     tick();
     return () => { cancelled = true; clearTimeout(timer); };
-  }, [minutes, refreshSec, active, held]);
+  }, [minutes, refreshSec, active, held, sta, seisSta]);
 
   return { view, error, lastUpdate, nextAt, loading, held };
 }

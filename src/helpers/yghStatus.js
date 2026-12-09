@@ -1,4 +1,4 @@
-// Is YGH's data up to date? One shared status for the whole app: the header dots and the browser-tab icon.
+// Is the station's data up to date? (the station on the Live tab; YGH to start with) One shared status for the whole app: the header dots and the browser-tab icon.
 //  - The live tab reports every download it makes (reportStatus).
 //  - When the live tab isn't downloading (another tab is open), a small check runs every minute instead:
 //    the last 2 minutes of one infrasound sensor (see useStatusProbe).
@@ -13,26 +13,27 @@ import { isLiveHeld } from './downloadGate';
 
 export const OK_LAG_SEC = 30, SLOW_LAG_SEC = 60, STALE_SEC = 180, PROBE_SEC = 60;
 
-let state = { dataEnd: null, checkedAt: null, error: '' };
+let state = { sta: 'YGH', dataEnd: null, checkedAt: null, error: '' };
 const listeners = new Set();
 
 /** Report a check: `dataEnd` = time of the newest sample (ms), or an error message. */
-export function reportStatus({ dataEnd = null, error = '' }) {
-  state = error ? { ...state, checkedAt: Date.now(), error } : { dataEnd, checkedAt: Date.now(), error: '' };
+export function reportStatus({ sta = state.sta, dataEnd = null, error = '' }) {
+  state = error ? { ...state, sta, checkedAt: Date.now(), error } : { sta, dataEnd, checkedAt: Date.now(), error: '' };
   listeners.forEach((fn) => fn(state));
 }
 
 /** Level and wording from a report, at time `now`. */
 export function statusOf(s, now = Date.now()) {
-  if (!s.checkedAt) return { level: 'unknown', text: 'Checking YGH…' };
-  if (s.error) return { level: 'down', text: `YGH: ${s.error}` };
-  if (!s.dataEnd) return { level: 'down', text: 'YGH: no data' };
+  const N = s.sta ?? 'YGH';
+  if (!s.checkedAt) return { level: 'unknown', text: `Checking ${N}…` };
+  if (s.error) return { level: 'down', text: `${N}: ${s.error}` };
+  if (!s.dataEnd) return { level: 'down', text: `${N}: no data` };
   const lag = Math.round((s.checkedAt - s.dataEnd) / 1000);
   const age = Math.round((now - s.dataEnd) / 1000);
-  if (now - s.checkedAt > STALE_SEC * 1000) return { level: 'down', text: `YGH: no update for ${Math.round((now - s.checkedAt) / 60e3)} min` };
-  if (lag > SLOW_LAG_SEC) return { level: 'down', text: `YGH: ${fmt(lag)} behind`, age, lag };
-  if (lag > OK_LAG_SEC) return { level: 'slow', text: `YGH: arriving slowly (${fmt(lag)} behind)`, age, lag };
-  return { level: 'ok', text: `YGH: up to date (${fmt(lag)} behind)`, age, lag };
+  if (now - s.checkedAt > STALE_SEC * 1000) return { level: 'down', text: `${N}: no update for ${Math.round((now - s.checkedAt) / 60e3)} min` };
+  if (lag > SLOW_LAG_SEC) return { level: 'down', text: `${N}: ${fmt(lag)} behind`, age, lag };
+  if (lag > OK_LAG_SEC) return { level: 'slow', text: `${N}: arriving slowly (${fmt(lag)} behind)`, age, lag };
+  return { level: 'ok', text: `${N}: up to date (${fmt(lag)} behind)`, age, lag };
 }
 const fmt = (sec) => (sec < 120 ? `${sec} s` : sec < 7200 ? `${Math.round(sec / 60)} min` : `${Math.round(sec / 3600)} h`);
 
@@ -45,8 +46,8 @@ export function useYghStatus() {
     const id = setInterval(() => setNow(Date.now()), 5000);
     return () => { listeners.delete(setS); clearInterval(id); };
   }, []);
-  if (isLiveHeld() && s.checkedAt) return { ...statusOf(s, now), paused: true };
-  return statusOf(s, now);
+  if (isLiveHeld() && s.checkedAt) return { ...statusOf(s, now), sta: s.sta ?? 'YGH', paused: true };
+  return { ...statusOf(s, now), sta: s.sta ?? 'YGH' };
 }
 
 /** While `enabled` (the live tab isn't downloading), check the newest YGH data every minute. */
@@ -60,11 +61,11 @@ export function useStatusProbe(enabled) {
         try {
           const end = sp.luxon.DateTime.utc();
           const seis = await new sp.fdsndataselect.DataSelectQuery()
-            .networkCode('WY').stationCode('YGH').locationCode('01').channelCode('HDF')
+            .networkCode('WY').stationCode(state.sta).locationCode('01').channelCode('HDF')
             .startTime(end.minus({ minutes: 2 })).endTime(end).nodata(404).querySeismograms();
           if (!cancelled) {
             const last = Math.max(...seis.map((x) => x.endTime.toMillis()));
-            reportStatus(Number.isFinite(last) ? { dataEnd: last } : { error: 'no data in the last 2 minutes' });
+            reportStatus(Number.isFinite(last) ? { dataEnd: last } : { error: 'no data in the last 2 minutes' }); // same station as before
           }
         } catch (e) {
           if (!cancelled) reportStatus({ error: e.message || String(e) });

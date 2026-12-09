@@ -35,9 +35,50 @@ export const FEEDS = [
   { id: 'lion',     name: 'Lion',            bearing: 184, band: [10, 20], avgDurMin: 3,  light: '#6250d6', dark: '#9085e9', gt:{name:'Lion', count:5, maxIntervalMin:120, window:true,
     split:{ classify:'series', labels:{ followup:'follow-up' }, noWindowAfter:['minor'], passOver:['minor'], seriesGapMin:120, betweenText:'In between series' }}  },
     { id: 'oblong',  name: 'Oblong',         bearing: 294, band: [10, 30], avgDurMin: 6,  light: '#1baf7a', dark: '#199e70', gt:{name:'Oblong', count:20,  window:true}  },
-  
+
+  // YBB, Biscuit Basin (north end of the Upper Geyser Basin). Three sensors about 27 m apart.
+  //   Black Diamond Pool: a steady 6–10 Hz source at 96–108° all of Dec 8 2026, and the Jun 13 2026 explosion came from 96–102°.
+  //   Upper Basin: Giant and Grand openings arrive at 146° (OF 142°, Artemisia 148°); above ~6.75 Hz this array aliases.
+  //   Jewel Geyser (220°, 120 m): from its position only; not picked out in the Dec 8 data.
+  { id: 'bdp',      station: 'YBB', name: 'Black Diamond Pool', bearing: 100, band: [3, 10], light: '#2a78d6', dark: '#3987e5' },
+  { id: 'ugb',      station: 'YBB', name: 'Upper Basin (Giant, Grand, OF)', bearing: 146, band: [1, 6], light: '#eda100', dark: '#c98500' },
+  { id: 'jewel',    station: 'YBB', name: 'Jewel Geyser',     bearing: 220, band: [3, 10], light: '#e87ba4', dark: '#d55181' },
+  // YNB, Norris (west of Porcelain Basin). Three sensors about 27 m apart, so 1–6 Hz (it aliases above ~6 Hz).
+  //   Bearings from feature positions (Montana State Univ. thermal inventory): Ledge 88°, Africa 81°,
+  //   Steamboat 123°, Cistern 130°, Echinus 130°. Dec 8 2026 was quiet apart from a few sounds from ~235°.
+  { id: 'porcelain', station: 'YNB', name: 'Porcelain Basin (Ledge)', bearing: 85, band: [1, 6], light: '#2a78d6', dark: '#3987e5' },
+  { id: 'backbasin', station: 'YNB', name: 'Back Basin (Steamboat, Echinus)', bearing: 126, band: [1, 6], light: '#eb6834', dark: '#d95926' },
 ];
 export const DEFAULT_FEED = 'giant'; // shown when nothing else is chosen
+
+// ---- stations: each has an infrasound array and one or more seismometers to pick from ----
+// sensors: position and sensitivity (digital counts per pascal), from the EarthScope station service.
+export const STATIONS = [
+  { id: 'YGH', name: 'YGH · Geyser Hill', defaultFeed: 'giant', seismos: ['YGH'],
+    sensors: { '01': { lat: 44.4664, lon: -110.83074, sens: 11000 }, '02': { lat: 44.46622, lon: -110.83088, sens: 11000 },
+               '03': { lat: 44.46653, lon: -110.83084, sens: 12000 }, '04': { lat: 44.46631, lon: -110.83044, sens: 12120 } } },
+  { id: 'YBB', name: 'YBB · Biscuit Basin', defaultFeed: 'bdp', seismos: ['YBB'],
+    sensors: { '01': { lat: 44.48579, lon: -110.85508, sens: 12080 }, '02': { lat: 44.48603, lon: -110.85505, sens: 12080 },
+               '03': { lat: 44.48593, lon: -110.85541, sens: 12000 } } },
+  { id: 'YNB', name: 'YNB · Norris', defaultFeed: 'porcelain', seismos: ['YNB', 'YNM', 'YNR'],
+    sensors: { '01': { lat: 44.727525, lon: -110.711382, sens: 18.7687 }, '02': { lat: 44.727466, lon: -110.711046, sens: 18.7687 },
+               '03': { lat: 44.727303, lon: -110.711105, sens: 18.7687 } } },
+];
+export const STATION_IDS = STATIONS.map((s) => s.id);
+export const stationOf = (id) => STATIONS.find((s) => s.id === id) ?? STATIONS[0];
+// Seismometers (location 01, HHZ/HHN/HHE): digital counts per (m/s)
+export const SEISMOS = {
+  YGH: { name: 'YGH · Geyser Hill', counts: 3.0172e8 },
+  YBB: { name: 'YBB · Biscuit Basin', counts: 3.0172e8 },
+  YNB: { name: 'YNB · Norris (with the infrasound)', counts: 3.0172e8 },
+  YNM: { name: 'YNM · Norris Museum', counts: 3.0172e8 },
+  YNR: { name: 'YNR · Norris (southeast)', counts: 4.804e8 },
+};
+/** For links: only the ticked feeds (and min boxes) and seismic traces that belong to the current station. */
+export const linkFeeds = (shown, sta) => FEED_KEYS.filter((k) => shown[k] && feedsFor(sta).some((f) => k === f.id || k === `${f.id}.min`)).join(',');
+export const linkTraces = (shownTraces, seismo) => SEIS_TRACES.filter((t) => shownTraces[t.id] && (!t.only || t.only === seismo)).map((t) => t.id).join(',');
+/** The infrasound targets aimed from a station's array. */
+export const feedsFor = (sta) => FEEDS.filter((f) => f.bearing != null && (f.station ?? 'YGH') === sta);
 
 // A feed's "<minHz> Hz min" checkbox is kept with the ticked feeds under this key (e.g. 'hill.min', also in links).
 export const minKey = (feed) => `${feed.id}.min`;
@@ -68,9 +109,9 @@ export const OBLONG_AZ = 355;        // the Oblong trace's fixed bearing
 // `mirrored`: a size (always ≥ 0), drawn as ± so it reads like the waveforms.
 const BROAD = [0.5, 10];             // the most sensitive band for picking things up
 export const SEIS_TRACES = [
-  { id: 'oblong',  name: 'Oblong',              detail: 'horizontal 355°, 3–5 Hz', comp: 'h', az: OBLONG_AZ, band: [3, 5], range: 170,
+  { id: 'oblong',  name: 'Oblong',              detail: 'horizontal 355°, 3–5 Hz', comp: 'h', az: OBLONG_AZ, band: [3, 5], range: 170, only: 'YGH',
     short: 'Oblong', light: '#c53434', dark: '#ff4545' },
-  { id: 'doublet', name: 'Doublet',             detail: 'vertical, 0.5–10 Hz',     comp: 'z', band: BROAD, range: 600,
+  { id: 'doublet', name: 'Doublet',             detail: 'vertical, 0.5–10 Hz',     comp: 'z', band: BROAD, range: 600, only: 'YGH',
     short: 'Doublet', light: '#4a8a3a', dark: '#8fb87a' },
   { id: 'z',       name: 'Vertical',            detail: '0.5–10 Hz', comp: 'z',  band: BROAD, range: 600, short: 'Z',   light: '#6250d6', dark: '#9085e9' },
   { id: 'ns',      name: 'North–south',         detail: '0.5–10 Hz', comp: 'n',  band: BROAD, range: 600, short: 'N–S', light: '#2a78d6', dark: '#3987e5' },
@@ -80,6 +121,8 @@ export const SEIS_TRACES = [
     light: '#555555', dark: '#d0d0d0', mirrored: true },
 ];
 export const DEFAULT_SEIS = ['oblong'];
+// traces with `only` are tuned to one seismometer (Oblong and Doublet: YGH's directions and bands)
+export const seisTracesFor = (seismo) => SEIS_TRACES.filter((t) => !t.only || t.only === seismo);
 export const SEIS_MODES = { overlay: 'Overlay', stacked: 'Stacked' };
 export const LANE_H = 110;           // seismic lane height when stacked (px)
 

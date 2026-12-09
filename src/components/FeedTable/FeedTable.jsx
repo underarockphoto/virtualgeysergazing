@@ -1,4 +1,6 @@
-import { FEEDS, THRESHOLD, colorOf, minKey, feedBand } from '../../helpers/config';
+import { THRESHOLD, colorOf, minKey, feedBand, feedsFor } from '../../helpers/config';
+// the targets listed: the station's, less Oblong (which has its own tab)
+const listed = (station) => feedsFor(station ?? 'YGH').filter((f) => f.name !== 'Oblong');
 import styles from './FeedTable.module.css';
 import { useIsPhone } from '../../helpers/useIsPhone';
 import MoreList from '../Phone/MoreList';
@@ -52,7 +54,7 @@ export default function FeedTable(props) {
 }
 
 /** Phone: one thin line per target; the unticked ones fold away under "More". Star = highlight. */
-function FeedLines({ shown, onToggle, highlight, onHighlight, series, dark, valueOf }) {
+function FeedLines({ shown, onToggle, highlight, onHighlight, series, dark, valueOf, station }) {
   const row = (feed) => {
     const on = !!shown[feed.id];
     const pts = series.find((s) => s.feed.id === feed.id)?.pts;
@@ -81,13 +83,13 @@ function FeedLines({ shown, onToggle, highlight, onHighlight, series, dark, valu
       </li>
     );
   };
-  const feeds = FEEDS.filter((f) => f.bearing != null && f.name !== 'Oblong');
+  const feeds = listed(station);
   return <MoreList label="sources" shown={feeds.filter((f) => shown[f.id]).map(row)} hidden={feeds.filter((f) => !shown[f.id]).map(row)} />;
 }
 
 function FeedTableWide({
   shown, onToggle, highlight, onHighlight, series, dark,
-  valueOf, valueHeader, valueTitle, radioName,
+  valueOf, valueHeader, valueTitle, radioName, station,
 }) {
   return (
     <table className={styles.table}>
@@ -100,7 +102,7 @@ function FeedTableWide({
         </tr>
       </thead>
       <tbody>
-        {FEEDS.map((feed) => {
+        {listed(station).map((feed) => {
           const pts = series.find((s) => s.feed.id === feed.id)?.pts;
           if(feed.name!=='Oblong') return (
             <FeedRow key={feed.id} feed={feed} dark={dark} radioName={radioName}

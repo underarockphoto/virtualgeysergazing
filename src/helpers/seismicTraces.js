@@ -1,5 +1,5 @@
 import { filterToNmS, toChannelGrid, rotateHorizontal } from './seismo/seismic';
-import { EX, SEIS_TRACES } from './config';
+import { EX, SEIS_TRACES, seisTracesFor } from './config';
 
 // Filtered channels per band, kept per download so ticking traces on and off doesn't refilter.
 const bandCache = new WeakMap(); // seisRaw → Map("lo-hi" → { fs, chans })
@@ -42,7 +42,8 @@ function samples(t, { HHZ: z, HHN: n, HHE: e }, az) {
  */
 export function seismicTraces(view, { shown, az, exIdx }) {
   if (!view?.seisRaw) return null;
-  const traces = SEIS_TRACES.filter((t) => shown[t.id]).map((t) => {
+  // only the traces that make sense for this seismometer (Oblong and Doublet are YGH's)
+  const traces = seisTracesFor(view.seisSta ?? 'YGH').filter((t) => shown[t.id]).map((t) => {
     const y = samples(t, bandGrid(view, t.band).chans, az);
     const label = t.short ?? `${String(az).padStart(3, '0')}°`;
     return y && { ...t, y, label, half: t.range / EX[exIdx] };

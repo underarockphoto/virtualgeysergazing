@@ -22,7 +22,10 @@ export function useFeedSelection(initialIds, initialHighlight) {
     setHighlight(id);
   }
 
+  /** Tick a feed (no highlight), e.g. a station's default when switching to it. */
+  const showFeed = (id) => setShown((s) => ({ ...s, [id]: true }));
+
   const shownIds = FEED_KEYS.filter((k) => shown[k]).join(','); // for the URL (includes min checkboxes, e.g. hill.min)
 
-  return { shown, highlight, setHighlight, toggleFeed, showAndHighlight, shownIds };
+  return { shown, highlight, setHighlight, toggleFeed, showAndHighlight, showFeed, shownIds };
 }

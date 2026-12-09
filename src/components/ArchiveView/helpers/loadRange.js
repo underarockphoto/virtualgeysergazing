@@ -10,15 +10,15 @@ import { DateTime } from '../../../helpers/time';
  * (the live view can only pad the start; here the end is in the past, so we can pad it too).
  * Returns the same shape as the live view's data: { grid, infraRaw, seisRaw, seisError, start, end }.
  */
-export async function loadRange(startMs, endMs) {
+export async function loadRange(startMs, endMs, sta = 'YGH', seisSta = sta) {
   if (!(endMs > startMs)) throw new Error('End must be after start.');
   if (endMs - startMs > MAX_RANGE_H * 3600e3) throw new Error(`Pick ${MAX_RANGE_H} hours or less.`);
   const start = DateTime.fromMillis(startMs, { zone: 'utc' });
   const end = DateTime.fromMillis(endMs, { zone: 'utc' });
 
   const [infra, seis] = await Promise.allSettled([
-    fetchInfrasound(start.minus({ seconds: WARMUP_SEC }), end.plus({ seconds: WARMUP_SEC })),
-    fetchSeismic(start.minus({ seconds: SEIS_WARMUP_SEC }), end.plus({ seconds: SEIS_WARMUP_SEC })),
+    fetchInfrasound(start.minus({ seconds: WARMUP_SEC }), end.plus({ seconds: WARMUP_SEC }), sta),
+    fetchSeismic(start.minus({ seconds: SEIS_WARMUP_SEC }), end.plus({ seconds: SEIS_WARMUP_SEC }), seisSta),
   ]);
 
   if (infra.status === 'rejected') throw infra.reason;
@@ -30,5 +30,5 @@ export async function loadRange(startMs, endMs) {
   else if (!seis.value.length) seisError = 'Seismic: no data in this range.';
   else seisRaw = seis.value; // filtered per band when drawn (helpers/seismicTraces.js)
 
-  return { grid, infraRaw: infra.value, seisRaw, seisError, start: startMs, end: endMs };
+  return { sta, seisSta, grid, infraRaw: infra.value, seisRaw, seisError, start: startMs, end: endMs };
 }

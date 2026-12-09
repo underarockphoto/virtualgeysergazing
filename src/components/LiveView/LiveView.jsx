@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ViewLayout, Section, Note } from '../Layout/Layout';
 import FeedTable from '../FeedTable/FeedTable';
 import Plot from '../Plot/Plot';
@@ -18,6 +18,9 @@ import styles from './LiveView.module.css';
 import StatsBanner from '../StatsBanner/StatsBanner';
 import { useIsPhone } from '../../helpers/useIsPhone';
 import ls from '../Phone/Lines.module.css';
+import StationPicker from '../StationPicker/StationPicker';
+import { useStationSelection } from '../../helpers/useStationSelection';
+import { feedsFor, seisTracesFor, linkFeeds, linkTraces } from '../../helpers/config';
 
 const WINDOWS = [10, 30, 60];         // minutes shown
 const REFRESHES = [10, 15, 30, 60];   // seconds between downloads
@@ -35,13 +38,22 @@ export default function LiveView({ active, dark, onOpenInArchive }) {
   const [minutes, setMinutes] = useState(() => pick(fromUrl.win, WINDOWS, 30));
   const [refreshSec, setRefreshSec] = useState(() => pick(fromUrl.rf, REFRESHES, 15));
   const seis = useSeismicSelection(fromUrl);
+  const st = useStationSelection(fromUrl); // which array (YGH, YBB, YNB) and seismometer
+
+  // switching station: make sure something of its own is plotted
+  useEffect(() => {
+    if (!feedsFor(st.sta).some((f) => shown[f.id])) setShown((s) => ({ ...s, [st.station.defaultFeed]: true }));
+  }, [st.sta]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!seisTracesFor(st.seisSta).some((t) => seis.shown[t.id])) seis.toggle('z');
+  }, [st.seisSta]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useUrlSync('live', {
-    feeds: FEED_KEYS.filter((k) => shown[k]).join(','),
-    hl: highlight, win: minutes, rf: refreshSec, ...seis.urlValues,
-  }, { active, defaults: { feeds: DEFAULT_FEED, win: 30, rf: 15, ...seis.urlDefaults } });
+    feeds: linkFeeds(shown, st.sta),
+    hl: highlight, win: minutes, rf: refreshSec, ...seis.urlValues, seis: linkTraces(seis.shown, st.seisSta), ...st.urlValues,
+  }, { active, defaults: { feeds: DEFAULT_FEED, win: 30, rf: 15, ...seis.urlDefaults, ...st.urlDefaults } });
 
-  const { view, error, lastUpdate, nextAt, loading } = useLiveData(minutes, refreshSec, active);
+  const { view, error, lastUpdate, nextAt, loading } = useLiveData(minutes, refreshSec, active, st.sta, st.seisSta);
   const series = useMemo(() => aimFeeds(view, shown), [view, shown]);
   const noise = useMemo(() => noiseInView(view), [view]);
   const set = useMemo(() => seismicTraces(view, { shown: seis.shown, az: seis.az, exIdx: seis.exIdx }),
@@ -54,6 +66,9 @@ export default function LiveView({ active, dark, onOpenInArchive }) {
 
   const sidebar = (
     <>
+      <Section title="Station">
+        <StationPicker sel={st} />
+      </Section>
       <Section title="Status">
         <UpdateStatus lastUpdate={lastUpdate} nextAt={nextAt} loading={loading} dataEnd={infrasoundDataEnd(view)} />
       </Section>
@@ -73,12 +88,12 @@ export default function LiveView({ active, dark, onOpenInArchive }) {
         {error && <Note error>{error}</Note>}
       </Section>
       <Section title="Infrasound Targets">
-        <FeedTable shown={shown} onToggle={toggleFeed} highlight={highlight} onHighlight={setHighlight}
+        <FeedTable station={st.sta} shown={shown} onToggle={toggleFeed} highlight={highlight} onHighlight={setHighlight}
                    series={series} dark={dark} radioName="live-highlight"
                    valueOf={currentF} valueHeader="now" valueTitle="current level, × noise" />
       </Section>
       <Section title="Seismic Traces">
-        <SeismicTable seis={seis} set={set} dark={dark}
+        <SeismicTable seismo={st.seisSta} seis={seis} set={set} dark={dark}
                       valueOf={(t) => currentRms(t.y, set.fs)} valueHeader="RMS" valueTitle="last 10 s, nm/s" />
       </Section>
     </>
@@ -91,12 +106,12 @@ export default function LiveView({ active, dark, onOpenInArchive }) {
   const canvasProps = {
     onPointerMove: (e) => { if (view) { const h = at(e); setHover(h.inside ? h : null); } },
     onPointerLeave: () => setHover(null),
-    onClick: (e) => { if (view) { const h = at(e); if (h.inside) onOpenInArchive?.(h.t); } },
+    onClick: (e) => { if (view) { const h = at(e); if (h.inside) onOpenInArchive?.(h.t, st.sta, st.seisSta); } },
     style: { cursor: view ? 'pointer' : 'default' },
   };
 
   const plot = (
-    <Plot view={view} series={series} highlight={highlight} onHighlight={setHighlight} keyValue={currentF}
+    <Plot view={view} station={st.sta} seismo={st.seisSta} series={series} highlight={highlight} onHighlight={setHighlight} keyValue={currentF}
           feedShown={shown} onToggleFeed={toggleFeed} seis={set} seismic={seis} noise={noise} dark={dark}
           canvasRef={canvasRef} canvasProps={canvasProps}>
       {hover && (
@@ -111,7 +126,8 @@ export default function LiveView({ active, dark, onOpenInArchive }) {
     // phone: geysers, the shared time settings, the plots, then the lists
     return (
       <div className={styles.phoneView} hidden={!active} data-view={active ? 'active' : undefined}>
-        <StatsBanner lines dark={dark} active={active} />
+        <StationPicker sel={st} compact />
+        {st.sta !== 'YNB' && <StatsBanner lines dark={dark} active={active} />}
         <div className={styles.timeBar} role="group" aria-label="Time">
           <span className={styles.muted}>Window</span>
           <div className={styles.seg} role="group" aria-label="Window">

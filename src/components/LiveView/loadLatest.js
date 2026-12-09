@@ -8,15 +8,15 @@ import { DateTime } from '../../helpers/time';
  * Download the latest `minutes` of infrasound and seismic in parallel.
  *  - Infrasound is filtered and lined up once; every feed is aimed from this grid.
  *  - Seismic is kept raw and filtered per band when drawn. A seismic failure doesn't block the infrasound.
- * Returns { grid, infraRaw, seisRaw, seisError, start, end } with times in ms.
+ * Returns { sta, seisSta, grid, infraRaw, seisRaw, seisError, start, end } with times in ms.
  *  - `grid` is the default band (INFRA_BAND); `infraRaw` is kept so feeds with their own band can filter it (gridForBand).
  */
-export async function loadLatest(minutes) {
+export async function loadLatest(minutes, sta = 'YGH', seisSta = sta) {
   const end = DateTime.utc();
   const start = end.minus({ minutes });
   const [infra, seis] = await Promise.allSettled([
-    fetchInfrasound(start.minus({ seconds: WARMUP_SEC }), end),
-    fetchSeismic(start.minus({ seconds: SEIS_WARMUP_SEC }), end),
+    fetchInfrasound(start.minus({ seconds: WARMUP_SEC }), end, sta),
+    fetchSeismic(start.minus({ seconds: SEIS_WARMUP_SEC }), end, seisSta),
   ]);
 
   if (infra.status === 'rejected') throw infra.reason;
@@ -28,5 +28,5 @@ export async function loadLatest(minutes) {
   else if (!seis.value.length) seisError = 'Seismic: no channels available yet.';
   else seisRaw = seis.value; // filtered per band when drawn (helpers/seismicTraces.js)
 
-  return { grid, infraRaw: infra.value, seisRaw, seisError, start: start.toMillis(), end: end.toMillis() };
+  return { sta, seisSta, grid, infraRaw: infra.value, seisRaw, seisError, start: start.toMillis(), end: end.toMillis() };
 }

@@ -17,7 +17,7 @@ import { FeedKey, SeisKey } from './PlotKey';
  *  - phones: a key line under each panel that also picks what's plotted (see PlotKey): `feedShown` and
  *    `onToggleFeed` (the feed selection), `onHighlight`, and `keyValue(pts)` for each feed's number
  */
-export default function Plot({ view, series, highlight, onHighlight, feedShown, onToggleFeed, keyValue, seis, gaps, noise, dark, seismic, canvasRef, canvasProps, children }) {
+export default function Plot({ view, series, highlight, onHighlight, feedShown, onToggleFeed, keyValue, station = 'YGH', seismo = station, seis, gaps, noise, dark, seismic, canvasRef, canvasProps, children }) {
   const phone = useIsPhone();
   const ownRef = useRef(null);
   const ref = canvasRef ?? ownRef;
@@ -40,12 +40,12 @@ export default function Plot({ view, series, highlight, onHighlight, feedShown, 
                        exIdx={seismic.exIdx} setExIdx={seismic.setExIdx} style={{ top: SEIS_TOP + 4 }}
                        lead={phone && feedShown ? (
                          <div className={styles.barKey}>
-                           <FeedKey series={series} shown={feedShown} onToggle={onToggleFeed} highlight={highlight}
+                           <FeedKey station={station} series={series} shown={feedShown} onToggle={onToggleFeed} highlight={highlight}
                                     onHighlight={onHighlight} dark={dark} valueOf={keyValue} />
                          </div>
                        ) : null} />
       {children}
-      {phone && feedShown && <SeisKey seismic={seismic} set={seis} dark={dark} />}
+      {phone && feedShown && <SeisKey seismo={seismo} seismic={seismic} set={seis} dark={dark} />}
     </div>
   );
 }

@@ -24,14 +24,14 @@ import SpectrogramView from './components/SpectrogramView/SpectrogramView';
 const URL_TABS = ['live', 'archive', 'spectro', 'doublet'];
 // the phone header's title for each tab
 const PHONE_TITLES = { live: 'Live', archive: 'Archive', grand: 'Grand Checker', oblong: 'Oblong & Giant', doublet: 'Doublet Pool', spectro: 'Spectrograms' };
-const TITLES = { live: 'YGH Monitor', archive: 'YGH Archive', grand: 'YGH Grand Checker', oblong: 'Oblong & Giant', doublet: 'Doublet Thumping', spectro: 'YGH Spectrograms' };
+const TITLES = { live: 'Infrasound Live', archive: 'Infrasound Archive', grand: 'YGH Grand Checker', oblong: 'Oblong & Giant', doublet: 'Doublet Thumping', spectro: 'YGH Spectrograms' };
 /** YGH Tools: the live monitor and the archive viewer, one shown at a time. */
 export default function App() {
   const [tool, setTool] = useState(() => (TOOL_IDS.includes(readParam('tool')) ? readParam('tool') : 'live'));
   const [dark, setDark] = useState(() => readParam('theme') !== 'light');
   const [toast, showToast] = useToast();
   const appRef = useRef(null);
-  const [jump, setJump] = useState(null); // { t } from a click on the live plot
+  const [jump, setJump] = useState(null); // { t, sta, ss } from a click on the live plot
   const phone = useIsPhone();
   const [notes, setNotes] = useState(false); // phone: the update list, from More
 
@@ -52,8 +52,8 @@ export default function App() {
       .then(() => showToast('Link copied'), () => showToast('Couldn’t copy the link'));
   }
 
-  function openInArchive(t) {
-    setJump({ t });
+  function openInArchive(t, sta, ss) {
+    setJump({ t, sta, ss });
     setTool('archive');
   }
 

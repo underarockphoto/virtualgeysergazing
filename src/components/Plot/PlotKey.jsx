@@ -1,5 +1,5 @@
 import { useRef } from 'react';
-import { FEEDS, SEIS_TRACES, colorOf, minKey, feedBand } from '../../helpers/config';
+import { colorOf, minKey, feedBand, feedsFor, seisTracesFor } from '../../helpers/config';
 import { BearingPicker } from '../SeismicTable/SeismicTable';
 import styles from './Plot.module.css';
 
@@ -61,8 +61,8 @@ function KeyLine({ label, items, onTap, onHold, hint }) {
  * (again to clear), long-press to take it off the plot. Geyser Hill's "5 Hz min" sits beside it while plotted.
  * `shown`/`onToggle` = the feed selection (shown[id], toggle(id)); `valueOf(pts)` adds each plotted one's number.
  */
-export function FeedKey({ series, shown, onToggle, highlight, onHighlight, dark, valueOf }) {
-  const feeds = FEEDS.filter((f) => f.bearing != null && f.name !== 'Oblong');
+export function FeedKey({ series, shown, onToggle, highlight, onHighlight, dark, valueOf, station = 'YGH' }) {
+  const feeds = feedsFor(station).filter((f) => f.name !== 'Oblong');
   const items = feeds.map((f) => {
     const on = !!shown[f.id];
     const pts = on ? series.find((s) => s.feed.id === f.id)?.pts : null;
@@ -90,8 +90,8 @@ export function FeedKey({ series, shown, onToggle, highlight, onHighlight, dark,
  * Phones: every seismic trace in a key line. Tap to plot, long-press to take off the plot
  * (seismic traces have no highlight). The bearing trace's picker sits beside it while plotted.
  */
-export function SeisKey({ seismic, set, dark }) {
-  const items = SEIS_TRACES.map((t) => {
+export function SeisKey({ seismic, set, dark, seismo = 'YGH' }) {
+  const items = seisTracesFor(seismo).map((t) => {
     const on = !!seismic.shown[t.id];
     const trace = on ? set?.traces.find((x) => x.id === t.id) : null;
     return {

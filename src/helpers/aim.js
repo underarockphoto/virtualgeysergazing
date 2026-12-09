@@ -1,5 +1,5 @@
 import { beamF, gridForBand } from './seismo/beam';
-import { FEEDS, SOUND_SPEED, feedBand } from './config';
+import { SOUND_SPEED, feedBand, feedsFor } from './config';
 
 /** What makes one feed's beam: its bearing, band and sound speed. Feeds that share all three share a result. */
 const beamKey = (feed, band) => `${feed.bearing}|${band.join('-')}|${feed.speed ?? SOUND_SPEED}`;
@@ -11,7 +11,8 @@ const beamKey = (feed, band) => `${feed.bearing}|${band.join('-')}|${feed.speed 
  */
 export function aimFeeds(view, shown, cache = null) {
   if (!view) return [];
-  return FEEDS.filter((f) => shown[f.id] && f.bearing != null).map((feed) => {
+  // only the targets of the station this data is from
+  return feedsFor(view.sta ?? view.grid?.sta ?? 'YGH').filter((f) => shown[f.id]).map((feed) => {
     const band = feedBand(feed, shown);
     const key = beamKey(feed, band);
     if (cache?.has(key)) return { feed, pts: cache.get(key) };

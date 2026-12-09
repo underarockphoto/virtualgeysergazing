@@ -1,12 +1,13 @@
-import { SENSORS, filterToPa } from './infrasound';
+import { sensorsOf, filterToPa } from './infrasound';
 import { INFRA_BAND, SOUND_SPEED } from '../config';
 
-/** Sensor positions in metres relative to sensor 01: x = east, y = north */
-export function sensorXY() {
-  const ref = SENSORS['01'];
+/** A station's sensor positions in metres relative to its sensor 01: x = east, y = north */
+export function sensorXY(sta = 'YGH') {
+  const sensors = sensorsOf(sta);
+  const ref = sensors['01'];
   const mPerDegLon = 111320 * Math.cos((ref.lat * Math.PI) / 180);
   const out = {};
-  for (const [loc, s] of Object.entries(SENSORS)) {
+  for (const [loc, s] of Object.entries(sensors)) {
     out[loc] = { x: (s.lon - ref.lon) * mPerDegLon, y: (s.lat - ref.lat) * 111140 };
   }
   return out;
@@ -14,7 +15,7 @@ export function sensorXY() {
 
 /**
  * Put the filtered sensors on one shared time grid (NaN where a sensor has no data).
- * Returns { t0 (ms, UTC), fs, n, chans: { '01': Float64Array, ... } }.
+* Returns { sta, t0 (ms, UTC), fs, n, chans: { '01': Float64Array, ... } }.
  */
 export function toCommonGrid(filteredList) {
   const fs = filteredList[0].sampleRate;
@@ -31,7 +32,7 @@ export function toCommonGrid(filteredList) {
     }
     chans[seis.locationCode] = y;
   }
-  return { t0, fs, n, chans };
+  return { sta: filteredList[0].stationCode, t0, fs, n, chans };
 }
 
 // One filtered grid per band, built the first time a feed asks for it and kept with its raw data
@@ -69,7 +70,7 @@ function shift(x, d) {
  */
 export function beamF(grid, bearingDeg, { speed = SOUND_SPEED, windowSec = 3, stepSec = 1 } = {}) {
   const { t0, fs, n, chans } = grid;
-  const xy = sensorXY();
+  const xy = sensorXY(grid.sta);
   const locs = Object.keys(chans);
   const N = locs.length;
   const b = (bearingDeg * Math.PI) / 180;

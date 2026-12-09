@@ -14,7 +14,7 @@ export default function StatusDot({ variant = 'bar', tabIcon = false }) {
   return (
     <span className={`${styles.status} ${styles[variant]}`} role="status" title={s.text + (s.paused ? ' · paused during a spectrogram download' : '')}>
       <span className={`${styles.dot} ${styles[s.level]}`} style={{ background: dotColor(s.level) }} aria-hidden="true" />
-      <span className={styles.text}>{variant === 'pill' ? `YGH ${short}` : s.text}</span>
+      <span className={styles.text}>{variant === 'pill' ? `${s.sta} ${short}` : s.text}</span>
     </span>
   );
 }

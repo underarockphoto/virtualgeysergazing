@@ -5,8 +5,9 @@ import { loadRange } from '../components/ArchiveView/helpers/loadRange';
  * Loads a past range. Only the newest request may update the view.
  * `focus.current` = where to put the window once data arrives ({ start } or { eruption });
  * `onLoaded(view, focus)` is called after each successful load to place it.
+ * `stationRef.current` = { sta, seisSta } read at each load (default YGH).
  */
-export function useRangeLoader(initialFocus, onLoaded) {
+export function useRangeLoader(initialFocus, onLoaded, stationRef = null) {
   const [view, setView] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -17,7 +18,8 @@ export function useRangeLoader(initialFocus, onLoaded) {
     const id = ++request.current;
     setLoading(true); setError('');
     try {
-      const v = await loadRange(startMs, endMs);
+      const { sta = 'YGH', seisSta = sta } = stationRef?.current ?? {};
+      const v = await loadRange(startMs, endMs, sta, seisSta);
       if (id !== request.current) return;
       const f = focus.current;
       focus.current = null;

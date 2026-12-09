@@ -1,6 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ViewLayout, Section, Note } from '../Layout/Layout';
 import { useIsPhone } from '../../helpers/useIsPhone';
+import StationPicker from '../StationPicker/StationPicker';
+import { useStationSelection } from '../../helpers/useStationSelection';
+import { feedsFor, seisTracesFor, linkFeeds, linkTraces } from '../../helpers/config';
 import FeedTable from '../FeedTable/FeedTable';
 import Plot from '../Plot/Plot';
 import EruptionSearch from './EruptionSearch';
@@ -34,14 +37,19 @@ import styles from './ArchiveView.module.css';
 export default function ArchiveView({ active, dark, jumpTo, notify }) {
   const phone = useIsPhone(); // phone: the search and range go above the plots
   // what the user has chosen
-  const { shown, highlight, setHighlight, toggleFeed, showAndHighlight, shownIds } = useFeedSelection(urlFeeds, fromUrl.hl);
+  const { shown, highlight, setHighlight, toggleFeed, showAndHighlight, showFeed, shownIds } = useFeedSelection(urlFeeds, fromUrl.hl);
   const seis = useSeismicSelection(fromUrl);
+  const st = useStationSelection(fromUrl); // which array (YGH, YBB, YNB) and seismometer
+  const stationRef = useRef(null);
+  const jumping = useRef(false); // a live-plot click is switching the station
+  stationRef.current = { sta: st.sta, seisSta: st.seisSta };
   const [preset, setPreset] = useState(null); // fills the range boxes and loads
 
   // loaded data, and the visible window inside it
   const { view, loading, error, load, focus } = useRangeLoader(
     urlRange && Number.isFinite(urlAt) ? { start: urlAt } : null,
     (v, f) => win.placeAfterLoad(v, f), // `win` is defined just below; this only runs after a load
+    stationRef,
   );
   const win = useArchiveWindow(view, pick(fromUrl.win, SPANS, 10));
   const { ws, we, span } = win;
@@ -50,7 +58,9 @@ export default function ArchiveView({ active, dark, jumpTo, notify }) {
   useEffect(() => {
     if (!jumpTo) return;
     const { t } = jumpTo, MIN = 60e3, pad = JUMP_PAD_MIN * MIN;
-    if (view && t >= view.start && t <= view.end) { win.seek(t); return; }
+    const sameStation = !jumpTo.sta || (jumpTo.sta === st.sta && (jumpTo.ss ?? jumpTo.sta) === st.seisSta);
+    if (!sameStation) { jumping.current = true; st.setSta(jumpTo.sta); if (jumpTo.ss) st.setSeisSta(jumpTo.ss); }
+    if (sameStation && view && t >= view.start && t <= view.end) { win.seek(t); return; }
     focus.current = { center: t };
     setPreset({ startMs: Math.floor((t - pad) / MIN) * MIN, endMs: Math.min(Math.ceil((t + pad) / MIN) * MIN, Math.floor(Date.now() / MIN) * MIN) });
   }, [jumpTo]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -62,6 +72,17 @@ export default function ArchiveView({ active, dark, jumpTo, notify }) {
     rangeLoaded.current = true;
     if (urlRange && !view && !preset) setPreset(urlRange);
   }, [active]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // switching station: plot something of its own, and reload the same time range from it
+  // (not when a click on the live plot switched it: that loads its own range)
+  const firstStation = useRef(true);
+  useEffect(() => {
+    if (!feedsFor(st.sta).some((f) => shown[f.id])) showFeed(st.station.defaultFeed);
+    if (!seisTracesFor(st.seisSta).some((t) => seis.shown[t.id])) seis.toggle('z');
+    if (firstStation.current) { firstStation.current = false; return; }
+    if (jumping.current) { jumping.current = false; return; }
+    if (view) { focus.current = { start: win.ws }; load(view.start, view.end); }
+  }, [st.sta, st.seisSta]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // points on the plot
   const mk = useMarkers(fromUrl.mk, urlRange?.startMs);
@@ -81,8 +102,8 @@ export default function ArchiveView({ active, dark, jumpTo, notify }) {
     start: range ? toText(range.start) : null,
     end: range ? shortTime(range.end) : null,
     at: view ? (ws > view.start ? shortTime(ws) : null) : Number.isFinite(urlAt) ? shortTime(urlAt) : null,
-    win: win.spanMin, feeds: shownIds, hl: highlight, ...seis.urlValues, mk: encodeMarkers(inRange),
-  }, { active, defaults: { win: 10, feeds: DEFAULT_FEED, ...seis.urlDefaults } });
+    win: win.spanMin, feeds: linkFeeds(shown, st.sta), hl: highlight, ...seis.urlValues, seis: linkTraces(seis.shown, st.seisSta), ...st.urlValues, mk: encodeMarkers(inRange),
+  }, { active, defaults: { win: 10, feeds: DEFAULT_FEED, ...seis.urlDefaults, ...st.urlDefaults } });
 
   // worked out once for the whole range…
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -129,6 +150,9 @@ export default function ArchiveView({ active, dark, jumpTo, notify }) {
   // the eruption search and the range: in the sidebar, or above the plots on a phone
   const finders = (
     <>
+      <Section title="Station">
+        <StationPicker sel={st} />
+      </Section>
       <Section title="Find An Eruption">
         <EruptionSearch onFind={findEruption} loading={loading} />
       </Section>
@@ -147,12 +171,12 @@ export default function ArchiveView({ active, dark, jumpTo, notify }) {
       {!phone && ( /* phones pick sources in the plot's keys */
         <>
       <Section title="Infrasound Targets">
-        <FeedTable shown={shown} onToggle={toggleFeed} highlight={highlight} onHighlight={setHighlight}
+        <FeedTable station={st.sta} shown={shown} onToggle={toggleFeed} highlight={highlight} onHighlight={setHighlight}
                    series={series} dark={dark} radioName="archive-highlight"
                    valueOf={peakF} valueHeader="peak" valueTitle="highest level in the visible window, × noise" />
       </Section>
       <Section title="Seismic Traces">
-        <SeismicTable seis={seis} set={set} dark={dark}
+        <SeismicTable seismo={st.seisSta} seis={seis} set={set} dark={dark}
                       valueOf={peakAbs} valueHeader="peak" valueTitle="largest in the visible window, nm/s" />
         <Note>Click the plot to add a point · click two tags for the time between them · right-click a tag for its levels, name or remove · right-click the plot to see the levels there without saving.</Note>
         <Note>Drag the plot or swipe sideways to scroll · ← → keys (Shift for a whole window) · Esc clears the picked points.</Note>
@@ -196,7 +220,7 @@ export default function ArchiveView({ active, dark, jumpTo, notify }) {
         )}
       </Section>
       <Section title="Infrasound Viewer">
-        <Plot view={winView} series={series} highlight={highlight} onHighlight={setHighlight}
+        <Plot view={winView} station={st.sta} seismo={st.seisSta} series={series} highlight={highlight} onHighlight={setHighlight}
               feedShown={shown} onToggleFeed={toggleFeed} seis={set} seismic={seis} gaps={gaps} noise={noise} dark={dark}
               canvasRef={canvasRef} canvasProps={canvasProps}>
           {!view && <div className={styles.empty}>{loading ? 'Downloading from EarthScope…' : 'No data loaded yet'}</div>}

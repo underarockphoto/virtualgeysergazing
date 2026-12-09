@@ -1,0 +1,5 @@
+.picker { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; }
+.picker label { display: inline-flex; align-items: center; gap: 6px; }
+.label { font-size: 12px; opacity: 0.75; }
+.compact { margin: 0 8px; padding: 6px 12px; border: 1px solid color-mix(in srgb, var(--border) 45%, transparent); border-radius: 12px; }
+.compact select { height: 34px; border-radius: 10px; max-width: 220px; }

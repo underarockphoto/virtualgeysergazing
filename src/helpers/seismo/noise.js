@@ -13,7 +13,7 @@ const STEP_DEG = 15; // bearings tried
  */
 export function noiseLevel(grid, { windowSec = 3, stepSec = 1 } = {}) {
   const { t0, fs, n, chans } = grid;
-  const xy = sensorXY();
+  const xy = sensorXY(grid.sta);
   const locs = Object.keys(chans);
   const N = locs.length;
   if (N < 2) return [];

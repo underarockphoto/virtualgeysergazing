@@ -1,4 +1,4 @@
-import { SEIS_TRACES, SEIS_DIRS, colorOf } from '../../helpers/config';
+import { SEIS_DIRS, colorOf, seisTracesFor } from '../../helpers/config';
 import styles from './SeismicTable.module.css';
 import { useIsPhone } from '../../helpers/useIsPhone';
 import MoreList from '../Phone/MoreList';
@@ -26,7 +26,8 @@ export default function SeismicTable(props) {
 }
 
 /** Phone: one thin line per trace; the unticked ones fold away under "More". */
-function SeismicLines({ seis, set, dark, valueOf }) {
+function SeismicLines({ seis, set, dark, valueOf, seismo = 'YGH' }) {
+  const SEIS_TRACES = seisTracesFor(seismo);
   const row = (t) => {
     const on = !!seis.shown[t.id];
     const trace = on ? set?.traces.find((x) => x.id === t.id) : null;
@@ -53,7 +54,8 @@ function SeismicLines({ seis, set, dark, valueOf }) {
  * `seis` = useSeismicSelection(...); `set` = seismicTraces(...) for the readouts;
  * `valueOf(trace)` gives each shown trace's number (live: RMS now, archive: peak in the window).
  */
-function SeismicTableWide({ seis, set, dark, valueOf, valueHeader, valueTitle }) {
+function SeismicTableWide({ seis, set, dark, valueOf, valueHeader, valueTitle, seismo = 'YGH' }) {
+  const SEIS_TRACES = seisTracesFor(seismo);
   const preset = SEIS_DIRS.some((d) => d.az === seis.az) ? seis.az : 'custom';
   return (
     <table className={styles.table}>

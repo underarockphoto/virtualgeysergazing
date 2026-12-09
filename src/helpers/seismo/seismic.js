@@ -1,14 +1,16 @@
 import * as sp from 'seisplotjs';
+import { SEISMOS } from '../config';
 
 export const SEISMO_COUNTS_PER_MS = 3.0172e8; // YGH seismometer: digital counts per (m/s)
+const countsOf = (sta) => SEISMOS[sta]?.counts ?? SEISMO_COUNTS_PER_MS;
 
 const CHANNELS = ['HHZ', 'HHN', 'HHE'];
 
-/** Fetch the seismometer's three channels (vertical, north, east). Returns one Seismogram per channel. */
-export async function fetchSeismic(start, end) {
+/** Fetch a seismometer's three channels (vertical, north, east). Returns one Seismogram per channel. */
+export async function fetchSeismic(start, end, sta = 'YGH') {
   const query = new sp.fdsndataselect.DataSelectQuery()
     .networkCode('WY')
-    .stationCode('YGH')
+    .stationCode(sta)
     .locationCode('01')
     .channelCode(CHANNELS.join(','))
     .startTime(start)
@@ -20,12 +22,13 @@ export async function fetchSeismic(start, end) {
 
 /** Filter one channel to lowHz–highHz (zero-phase, segment by segment) and convert counts → nm/s. */
 export function filterToNmS(seis, lowHz = 3, highHz = 5) {
+  const counts = countsOf(seis.stationCode);
   const segs = seis.segments.map((seg) => {
     const y = Float32Array.from(seg.y);
     let mean = 0;
     for (const v of y) mean += v;
     mean /= y.length;
-    for (let i = 0; i < y.length; i++) y[i] = ((y[i] - mean) / SEISMO_COUNTS_PER_MS) * 1e9;
+    for (let i = 0; i < y.length; i++) y[i] = ((y[i] - mean) / counts) * 1e9;
     sp.filter.createButterworth(4, sp.filter.BAND_PASS, lowHz, highHz, seis.samplePeriod).filterInPlace(y);
     y.reverse();
     sp.filter.createButterworth(4, sp.filter.BAND_PASS, lowHz, highHz, seis.samplePeriod).filterInPlace(y);

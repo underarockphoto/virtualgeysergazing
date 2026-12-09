@@ -1,8 +1,8 @@
 import styles from './NavBar.module.css';
 
 const TABS = [
-  { id: 'live', label: 'Live' },
-  { id: 'archive', label: 'Archive' },
+  { id: 'live', label: 'Infrasound Live' },
+  { id: 'archive', label: 'Infrasound Archive' },
   { id: 'grand', label: 'Grand Checker (Beta)' },
   { id: 'oblong', label: 'Oblong & Giant (Beta)' },
   { id: 'doublet', label: 'Doublet Pool (Beta)' },

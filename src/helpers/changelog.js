@@ -5,6 +5,17 @@
 // Entries before December 2026 were written afterwards; their dates are approximate.
 export const CHANGELOG = [
   {
+    version: '2026.12.09.A',
+    changes: [
+      'Live and Archive are now “Infrasound Live” and “Infrasound Archive”, each with a station picker: YGH (Geyser Hill), YBB (Biscuit Basin) and YNB (Norris). The choice goes in the link.',
+      'YBB targets: Black Diamond Pool (100°, 3–10 Hz, the steady source there and the direction of the June 13 2026 explosion), the Upper Basin to the south (Giant, Grand, Old Faithful; 146°, 1–6 Hz) and Jewel Geyser (220°).',
+      'YNB targets: Porcelain Basin with Ledge (85°) and the Back Basin with Steamboat and Echinus (126°), both 1–6 Hz.',
+      'YNB can use its own seismometer or YNM’s (Norris Museum) or YNR’s. The Oblong and Doublet traces are only offered with YGH’s seismometer.',
+      'Switching station in the Archive reloads the same time range from the new station. A click on the live plot opens the Archive at the same station.',
+      'The status dot follows the station on the Live tab.',
+    ],
+  },
+  {
     version: '2026.12.06.D',
     changes: [
       'Phones: the plot keys list every source and seismic trace, and are where you choose them. Tap one that’s off to plot it, tap a plotted infrasound source to highlight it (again to clear), hold to take it off the plot. Geyser Hill’s “5 Hz min” and the bearing picker sit beside their entries.',
