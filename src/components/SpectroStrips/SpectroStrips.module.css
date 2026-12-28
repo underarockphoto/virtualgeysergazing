@@ -4,6 +4,7 @@
 .pointer { position: absolute; top: 10px; width: 0; border-left: 2px solid #fff; mix-blend-mode: difference; }
 .fixed { border-left-style: dashed; }
 .busy {
-  position: absolute; right: 8px; top: 12px; padding: 1px 6px; border-radius: 3px;
-  background: var(--plot-grid); color: var(--fg); font-size: 11px;
+  position: absolute; left: 50%; top: 40px; transform: translateX(-50%); padding: 6px 12px; border-radius: 6px;
+  background: color-mix(in srgb, var(--bg) 85%, transparent); border: 1px solid var(--border); color: var(--fg); font-size: 12px;
+  white-space: nowrap;
 }

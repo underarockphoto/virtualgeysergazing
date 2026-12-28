@@ -55,3 +55,25 @@
 .scaleSlider { width: 110px; }
 .scaleValue { min-width: 3.2em; font-variant-numeric: tabular-nums; }
 :global([data-layout='touch']) .scaleSlider { width: 140px; }
+
+/* while a range downloads: a note over the plot */
+.loading { position: absolute; inset: 0 0 auto 0; height: 340px; display: grid; place-items: center; pointer-events: none; z-index: 5; }
+.loadingOver { background: color-mix(in srgb, var(--bg) 55%, transparent); }
+.loadingBox { display: flex; gap: 12px; align-items: center; max-width: 440px; padding: 12px 16px; border: 1px solid var(--border);
+  border-radius: 8px; background: var(--bg); font-size: 13px; line-height: 1.4; }
+.loadingSub { opacity: 0.7; font-size: 12px; margin-top: 2px; }
+.spinner { flex: 0 0 auto; width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--plot-grid); border-top-color: var(--fg);
+  animation: spin 0.9s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spinner { animation: none; border-top-color: var(--plot-grid); border-right-color: var(--fg); } }
+
+/* asking before a live-plot click replaces the loaded data */
+.dialogScrim { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; background: rgba(0, 0, 0, 0.5); padding: 16px; }
+.dialog { max-width: 420px; width: 100%; box-sizing: border-box; padding: 18px 20px; border-radius: 10px; border: 1px solid var(--border);
+  background: var(--bg); color: var(--fg); display: flex; flex-direction: column; gap: 10px; }
+.dialogTitle { margin: 0; font-size: 16px; }
+.dialogText { margin: 0; font-size: 13px; line-height: 1.45; opacity: 0.85; }
+.dialogCheck { display: flex; align-items: center; gap: 6px; font-size: 13px; }
+.dialogButtons { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+.dialogButtons button { padding: 6px 14px; min-height: 36px; }
+.dialogGo { background: #2a78d6 !important; color: #fff !important; border-color: #2a78d6 !important; }

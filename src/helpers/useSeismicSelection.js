@@ -21,8 +21,10 @@ export function useSeismicSelection(fromUrl) {
   const [exIdx, setExIdx] = useState(() => pick(fromUrl.ex, EX.map((_, i) => i), DEFAULT_EX_IDX));
 
   const toggle = (id) => setShown((s) => ({ ...s, [id]: !s[id] }));
+  /** Tick exactly these traces, e.g. the live tab's. */
+  const setShownIds = (ids) => setShown(Object.fromEntries(IDS.map((id) => [id, ids.includes(id)])));
   const count = IDS.filter((id) => shown[id]).length;
   const urlValues = { seis: IDS.filter((id) => shown[id]).join(','), az, sm: mode, ex: exIdx };
 
-  return { shown, toggle, count, az, setAz, mode, setMode, exIdx, setExIdx, urlValues, urlDefaults: SEIS_URL_DEFAULTS };
+  return { shown, toggle, setShownIds, count, az, setAz, mode, setMode, exIdx, setExIdx, urlValues, urlDefaults: SEIS_URL_DEFAULTS };
 }

@@ -13,6 +13,10 @@ export const CHANGELOG = [
       '“Compare with” draws a past fingerprint on the spectrum: the median of many eruptions of Giant, Mastiff, Grand (single and multi burst), Beehive, Lion, Old Faithful or Castle (water and steam phases). “Pin this spectrum” keeps a spectrum on the chart (up to four).',
       'Touch layout on tablets: touch screens up to 1400 px wide (every iPad, either way round) now get the touch layout with the bottom tabs. “Desktop layout” under More switches back; on a tablet in the desktop layout, LAYOUT: TOUCH returns to it.',
       'On touch screens the spectrum reads the middle of the window (a dashed line): swipe the plot to move the data under it.',
+      'A note over the plot while a range downloads (what, and for how long), and one over the strips while the spectrograms are worked out (with how far along).',
+      'Clicking the live plot: if that time is already loaded in the archive, it just switches tabs and moves there. Otherwise it asks “Have you saved what you need from here?” (with “Don’t ask me again”), clears the plots and downloads the new time.',
+      'Clicking the live plot now carries the live tab’s targets, highlight and seismic traces to the archive.',
+      'Fixed: the first click on the live plot after opening the app could load the archive’s previous range instead of the clicked time.',
     ],
   },
   {

@@ -25,7 +25,13 @@ export function useFeedSelection(initialIds, initialHighlight) {
   /** Tick a feed (no highlight), e.g. a station's default when switching to it. */
   const showFeed = (id) => setShown((s) => ({ ...s, [id]: true }));
 
+  /** Tick exactly `ids` (others off) and highlight `hl` if it's one of them: e.g. the live tab's sources. */
+  function setSelection(ids, hl) {
+    setShown(Object.fromEntries(FEED_KEYS.map((k) => [k, ids.includes(k)])));
+    setHighlight(hl && ids.includes(hl) ? hl : null);
+  }
+
   const shownIds = FEED_KEYS.filter((k) => shown[k]).join(','); // for the URL (includes min checkboxes, e.g. hill.min)
 
-  return { shown, highlight, setHighlight, toggleFeed, showAndHighlight, showFeed, shownIds };
+  return { shown, highlight, setHighlight, toggleFeed, showAndHighlight, showFeed, setSelection, shownIds };
 }

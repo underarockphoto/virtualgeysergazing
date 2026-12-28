@@ -10,13 +10,14 @@ import { loadRange } from '../components/ArchiveView/helpers/loadRange';
 export function useRangeLoader(initialFocus, onLoaded, stationRef = null) {
   const [view, setView] = useState(null);
   const [loading, setLoading] = useState(false);
+  const [pending, setPending] = useState(null); // { startMs, endMs, since } while a load runs
   const [error, setError] = useState('');
   const request = useRef(0);
   const focus = useRef(initialFocus);
 
   async function load(startMs, endMs) {
     const id = ++request.current;
-    setLoading(true); setError('');
+    setLoading(true); setError(''); setPending({ startMs, endMs, since: Date.now() });
     try {
       const { sta = 'YGH', seisSta = sta } = stationRef?.current ?? {};
       const v = await loadRange(startMs, endMs, sta, seisSta);
@@ -28,9 +29,12 @@ export function useRangeLoader(initialFocus, onLoaded, stationRef = null) {
     } catch (e) {
       if (id === request.current) setError(e.message);
     } finally {
-      if (id === request.current) setLoading(false);
+      if (id === request.current) { setLoading(false); setPending(null); }
     }
   }
 
-  return { view, loading, error, load, focus };
+  /** Take the loaded data off the page (before a load that replaces it). */
+  const clear = () => setView(null);
+
+  return { view, loading, pending, error, load, clear, focus };
 }

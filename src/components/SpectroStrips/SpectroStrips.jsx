@@ -9,7 +9,7 @@ import styles from './SpectroStrips.module.css';
  * clicking and the points work as on the level plot.
  * `pointer` = { x, t, fixed } the time the spectrum panel reads (a line is drawn there).
  */
-export default function SpectroStrips({ sp, tick, busy, series, ws, we, vmax, dw, gaps, phone, dark, pointer }) {
+export default function SpectroStrips({ sp, tick, busy, progress = 1, series, ws, we, vmax, dw, gaps, phone, dark, pointer }) {
   const ref = useRef(null);
   const { width } = useElementSize(ref);
   const height = stripsHeight(series.length, phone);
@@ -23,7 +23,11 @@ export default function SpectroStrips({ sp, tick, busy, series, ws, we, vmax, dw
       {pointer && (
         <div className={`${styles.pointer} ${pointer.fixed ? styles.fixed : ''}`} style={{ left: pointer.x, height: height - 26 }} />
       )}
-      {busy && <span className={styles.busy}>working…</span>}
+      {busy && (
+        <span className={styles.busy} role="status">
+          Working out the spectrograms… {Math.round(progress * 100)}%{progress < 0.3 ? ' · the first view of a range takes longest' : ''}
+        </span>
+      )}
     </div>
   );
 }

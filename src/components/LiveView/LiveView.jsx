@@ -106,7 +106,7 @@ export default function LiveView({ active, dark, onOpenInArchive }) {
   const canvasProps = {
     onPointerMove: (e) => { if (view) { const h = at(e); setHover(h.inside ? h : null); } },
     onPointerLeave: () => setHover(null),
-    onClick: (e) => { if (view) { const h = at(e); if (h.inside) onOpenInArchive?.(h.t, st.sta, st.seisSta); } },
+    onClick: (e) => { if (view) { const h = at(e); if (h.inside) onOpenInArchive?.(h.t, st.sta, st.seisSta, { feeds: FEED_KEYS.filter((k) => shown[k]), hl: highlight, seis: Object.keys(seis.shown).filter((k) => seis.shown[k]) }); } },
     style: { cursor: view ? 'pointer' : 'default' },
   };
 

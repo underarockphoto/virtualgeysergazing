@@ -53,8 +53,9 @@ export default function App() {
       .then(() => showToast('Link copied'), () => showToast('Couldn’t copy the link'));
   }
 
-  function openInArchive(t, sta, ss) {
-    setJump({ t, sta, ss });
+  // a click on the live plot: the archive at that moment, with the live tab's station and sources
+  function openInArchive(t, sta, ss, src) {
+    setJump({ t, sta, ss, ...src, at: Date.now() });
     setTool('archive');
   }
 
@@ -84,7 +85,7 @@ export default function App() {
           </>
         )}
         <LiveView active={tool === 'live'} dark={dark} onOpenInArchive={openInArchive} />
-        <ArchiveView active={tool === 'archive'} dark={dark} notify={showToast} jumpTo={jump} />
+        <ArchiveView active={tool === 'archive'} dark={dark} notify={showToast} jumpTo={jump} onBackToLive={() => setTool('live')} />
         <GrandCheck active={tool === 'grand'} dark={dark} notify={showToast} />
         <OblongGiant active={tool === 'oblong'} dark={dark} />
         <DoubletView active={tool === 'doublet'} dark={dark} />

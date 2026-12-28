@@ -202,6 +202,20 @@ export function workStep(sp, bearings, ks, dw) {
   return false;
 }
 
+/** How much of the work for these bearings and blocks is done: [done, total] pieces. */
+export function progressOf(sp, bearings, ks, dw) {
+  const { e } = sp;
+  let done = 0, total = 0;
+  for (const b of bearings) {
+    const beam = e.beams.get(b);
+    total += 1 + ks.length;
+    if (beam?.bg) done++;
+    for (const k of ks) if (beam?.blocks.has(k)) done++;
+  }
+  if (dw) { total += ks.length; for (const k of ks) if (e.scan.has(k)) done++; }
+  return [done, total];
+}
+
 /** True once the bearings' blocks under ks (and the scan, with dw) are all done. */
 export function isDone(sp, bearings, ks, dw) {
   const { e } = sp;
