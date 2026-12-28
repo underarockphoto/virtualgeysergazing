@@ -18,7 +18,7 @@ const TABS = [
 ];
 
 /** The phone layout's bottom tabs. "Geysers" and "More" open a short list above the bar. */
-export default function TabBar({ tool, onTool, onUpdates }) {
+export default function TabBar({ tool, onTool, onUpdates, onDesktop }) {
   const [sheet, setSheet] = useState(null); // 'geysers' | 'more' | null
   const isGeyser = GEYSER_TOOLS.some((g) => g.id === tool);
   const pick = (id) => { setSheet(null); onTool(id); };
@@ -36,6 +36,7 @@ export default function TabBar({ tool, onTool, onUpdates }) {
       {sheet === 'more' && (
         <div className={styles.sheet} role="menu" aria-label="More">
           <button type="button" role="menuitem" onClick={() => { setSheet(null); onUpdates(); }}>What’s new · {APP_VERSION}</button>
+          {onDesktop && <button type="button" role="menuitem" onClick={() => { setSheet(null); onDesktop(); }}>Desktop layout</button>}
           <a role="menuitem" href="https://geysertimes.org" target="_blank" rel="noreferrer" onClick={() => setSheet(null)}>GeyserTimes.org</a>
         </div>
       )}

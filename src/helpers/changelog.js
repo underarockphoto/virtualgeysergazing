@@ -5,6 +5,17 @@
 // Entries before December 2026 were written afterwards; their dates are approximate.
 export const CHANGELOG = [
   {
+    version: '2026.12.28.A',
+    changes: [
+      'Infrasound Archive: a Levels / Spectrogram switch on the Infrasound Viewer. Spectrogram shows a strip per plotted target, 1–45 Hz, aimed at its bearing, with its level as a blue line on top. Colour is × that pitch’s quiet level over the loaded range (log scale; a slider sets the top, 3× to 200×, white above it). In the link as vw=spec.',
+      'Spectrogram direction weighting (on by default): each pitch counts only as much as it arrives from the target’s direction rather than another (scanned every 3°), so Old Faithful no longer shows on Castle’s strip and two geysers at once keep their own sound.',
+      'Spectrum panel beside the strips (under them on phones and tablets): each target’s spectrum at the pointer (10 s around it), or between two picked points (A → B). Shows each target’s peak pitch and 5–24 Hz level.',
+      '“Compare with” draws a past fingerprint on the spectrum: the median of many eruptions of Giant, Mastiff, Grand (single and multi burst), Beehive, Lion, Old Faithful or Castle (water and steam phases). “Pin this spectrum” keeps a spectrum on the chart (up to four).',
+      'Touch layout on tablets: touch screens up to 1400 px wide (every iPad, either way round) now get the touch layout with the bottom tabs. “Desktop layout” under More switches back; on a tablet in the desktop layout, LAYOUT: TOUCH returns to it.',
+      'On touch screens the spectrum reads the middle of the window (a dashed line): swipe the plot to move the data under it.',
+    ],
+  },
+  {
     version: '2026.12.09.A',
     changes: [
       'Live and Archive are now “Infrasound Live” and “Infrasound Archive”, each with a station picker: YGH (Geyser Hill), YBB (Biscuit Basin) and YNB (Norris). The choice goes in the link.',

@@ -31,7 +31,15 @@ import { useSeismicSelection } from '../../helpers/useSeismicSelection';
 import SeismicTable from '../SeismicTable/SeismicTable';
 import { useElementSize } from '../../helpers/useElementSize';
 import { JUMP_PAD_MIN, DEFAULT_FEED } from '../../helpers/config';
+import SpectroStrips from '../SpectroStrips/SpectroStrips';
+import { stripsHeight } from '../SpectroStrips/drawStrips';
+import { useStripSpectra } from '../SpectroStrips/useStripSpectra';
+import SpectrumPanel from '../SpectrumPanel/SpectrumPanel';
+import { FINGERPRINTS } from '../../helpers/fingerprints';
+import { timeToX } from '../../helpers/plot/plotTime';
 import styles from './ArchiveView.module.css';
+
+const SPEC_MAX = [3, 5, 8, 10, 15, 20, 30, 50, 80, 100, 200]; // the spectrogram's colour scale tops (× background), the slider's stops
 
 /** The archive viewer: load a past range (or find an eruption), then scroll through it. */
 export default function ArchiveView({ active, dark, jumpTo, notify }) {
@@ -44,6 +52,14 @@ export default function ArchiveView({ active, dark, jumpTo, notify }) {
   const jumping = useRef(false); // a live-plot click is switching the station
   stationRef.current = { sta: st.sta, seisSta: st.seisSta };
   const [preset, setPreset] = useState(null); // fills the range boxes and loads
+  // the infrasound viewer shows the levels, or a spectrogram strip per target with the spectrum panel
+  const [viewMode, setViewMode] = useState(() => (fromUrl.vw === 'spec' ? 'spec' : 'levels'));
+  const [specMax, setSpecMax] = useState(() => pick(fromUrl.sgx, SPEC_MAX, 50));
+  const [specDw, setSpecDw] = useState(() => fromUrl.sdw !== '0'); // direction weighting, per pitch
+  const [spMode, setSpMode] = useState('ptr'); // spectrum at the pointer, or between the picked points
+  const [fpId, setFpId] = useState(() => (FINGERPRINTS.some((f) => f.id === fromUrl.fp) ? fromUrl.fp : ''));
+  const [pins, setPins] = useState([]);
+  const spec = viewMode === 'spec';
 
   // loaded data, and the visible window inside it
   const { view, loading, error, load, focus } = useRangeLoader(
@@ -102,8 +118,8 @@ export default function ArchiveView({ active, dark, jumpTo, notify }) {
     start: range ? toText(range.start) : null,
     end: range ? shortTime(range.end) : null,
     at: view ? (ws > view.start ? shortTime(ws) : null) : Number.isFinite(urlAt) ? shortTime(urlAt) : null,
-    win: win.spanMin, feeds: linkFeeds(shown, st.sta), hl: highlight, ...seis.urlValues, seis: linkTraces(seis.shown, st.seisSta), ...st.urlValues, mk: encodeMarkers(inRange),
-  }, { active, defaults: { win: 10, feeds: DEFAULT_FEED, ...seis.urlDefaults, ...st.urlDefaults } });
+    win: win.spanMin, feeds: linkFeeds(shown, st.sta), hl: highlight, ...seis.urlValues, seis: linkTraces(seis.shown, st.seisSta), ...st.urlValues, vw: spec ? 'spec' : null, sgx: spec ? specMax : null, sdw: spec && !specDw ? 0 : null, fp: spec && fpId ? fpId : null, mk: encodeMarkers(inRange),
+  }, { active, defaults: { win: 10, sgx: 50, feeds: DEFAULT_FEED, ...seis.urlDefaults, ...st.urlDefaults } });
 
   // worked out once for the whole range…
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -142,6 +158,23 @@ export default function ArchiveView({ active, dark, jumpTo, notify }) {
 
   const nav = usePlotNavigation({ canvasRef, view, ws, span, setStart: win.setStart, moveBy: win.moveBy, onClickAt, onContextAt });
   const { hover, canvasProps } = nav;
+
+  // the spectrogram strips and the spectrum panel
+  const stripFeeds = useMemo(() => series.map((s) => s.feed), [series]);
+  const strips = useStripSpectra({ view, feeds: stripFeeds, ws, we, dw: specDw, on: spec });
+  // the spectrum reads the time under the mouse (and stays where it was left); on touch screens, the
+  // middle of the window, so swiping the plot moves the data under a fixed line
+  const [lastHoverT, setLastHoverT] = useState(null);
+  useEffect(() => { if (hover) setLastHoverT(hover.t); }, [hover]);
+  const centreT = (ws + we) / 2;
+  const pointerT = phone ? centreT : (hover?.t ?? (lastHoverT != null && lastHoverT >= ws && lastHoverT <= we ? lastHoverT : centreT));
+  const pointer = spec && view && canvasRef.current && !(hover && !phone)
+    ? { t: pointerT, x: timeToX(canvasRef.current, pointerT, ws, we), fixed: phone } : null;
+  const spectrum = spec && view ? (
+    <SpectrumPanel sp={strips.sp} tick={strips.tick} series={series} dw={specDw} dark={dark} mode={spMode} setMode={setSpMode}
+                   pointerT={pointerT} fixed={phone} measure={mk.measure} fpId={fpId} setFpId={setFpId}
+                   pins={pins} setPins={setPins} highlight={highlight} />
+  ) : null;
   const onKeyDown = (e) => {
     if (e.key === 'Escape') { mk.clearPicks(); setPanel(null); return; }
     nav.onKeyDown(e);
@@ -211,18 +244,46 @@ export default function ArchiveView({ active, dark, jumpTo, notify }) {
     </>
   );
 
+  const viewerControls = (
+    <span className={styles.viewerControls}>
+      <span className={styles.seg} role="group" aria-label="Infrasound view">
+        <button type="button" className={!spec ? styles.segOn : ''} aria-pressed={!spec} onClick={() => setViewMode('levels')}>Levels</button>
+        <button type="button" className={spec ? styles.segOn : ''} aria-pressed={spec} onClick={() => setViewMode('spec')}>Spectrogram</button>
+      </span>
+      {spec && (
+        <>
+          <label title="The top of the colour scale: louder than this is white">Scale 1–
+            <input type="range" min={0} max={SPEC_MAX.length - 1} step={1} value={SPEC_MAX.indexOf(specMax)}
+                   onChange={(e) => setSpecMax(SPEC_MAX[Number(e.target.value)])} className={styles.scaleSlider}
+                   aria-label="Top of the spectrogram colour scale" aria-valuetext={`${specMax}×`} />
+            <span className={styles.scaleValue}>{specMax}×</span>
+          </label>
+          <label title="Each pitch counts only as much as it arrives from the target's direction">
+            <input type="checkbox" checked={specDw} onChange={(e) => setSpecDw(e.target.checked)} /> Direction weighting
+          </label>
+        </>
+      )}
+    </span>
+  );
+
   return (
-    <ViewLayout active={active} sidebar={sidebar} top={phone ? finders : null} tabIndex={0} onKeyDown={onKeyDown}>
+    <ViewLayout active={active} sidebar={sidebar} top={phone ? finders : null} right={!phone ? spectrum : null} tabIndex={0} onKeyDown={onKeyDown}>
       <Section title="Data Overview" extra={windowControls}>
         {view && (
           <Overview view={view} series={fullSeries} wave={overviewWave} gaps={fullGaps} highlight={highlight}
                     ws={ws} we={we} dark={dark} onSeek={win.seek} />
         )}
       </Section>
-      <Section title="Infrasound Viewer">
+      <Section title="Infrasound Viewer" extra={viewerControls}>
+        {spec && <Note>A spectrogram per plotted target, 1–45 Hz: colour = × that pitch’s quiet level over the loaded range (white above {specMax}×), blue line = the target’s level. {phone ? 'Swipe to move the data under the centre line.' : 'The spectrum panel reads the pointer.'}</Note>}
         <Plot view={winView} station={st.sta} seismo={st.seisSta} series={series} highlight={highlight} onHighlight={setHighlight}
               feedShown={shown} onToggleFeed={toggleFeed} seis={set} seismic={seis} gaps={gaps} noise={noise} dark={dark}
-              canvasRef={canvasRef} canvasProps={canvasProps}>
+              canvasRef={canvasRef} canvasProps={canvasProps}
+              stripsH={stripsHeight(series.length, phone)}
+              strips={spec && view ? (
+                <SpectroStrips sp={strips.sp} tick={strips.tick} busy={strips.busy} series={series} ws={ws} we={we} vmax={specMax}
+                               dw={specDw} gaps={gaps?.infra ?? []} phone={phone} dark={dark} pointer={pointer} />
+              ) : null}>
           {!view && <div className={styles.empty}>{loading ? 'Downloading from EarthScope…' : 'No data loaded yet'}</div>}
           {view && <PlotMarks canvas={canvasRef.current} ws={ws} we={we} mk={mk} levelsAt={levelsAt} dark={dark} panel={panel} setPanel={setPanel} />}
           {hover && (
@@ -232,6 +293,7 @@ export default function ArchiveView({ active, dark, jumpTo, notify }) {
           )}
         </Plot>
       </Section>
+      {phone && spectrum}
     </ViewLayout>
   );
 }

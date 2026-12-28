@@ -8,7 +8,7 @@ import Toast from './components/Toast/Toast';
 import { useToast } from './components/Toast/useToast';
 import { readParam, useUrlSync, clearTabParams } from './helpers/urlState';
 import { copyImage, saveImage, shareOrSaveImage, activePlots } from './helpers/exportImages';
-import { useIsPhone } from './helpers/useIsPhone';
+import { useLayout, setLayoutPref } from './helpers/useIsPhone';
 import { useYghStatus, useStatusProbe, setTabIcon } from './helpers/yghStatus';
 import PhoneHeader from './components/Phone/PhoneHeader';
 import TabBar from './components/Phone/TabBar';
@@ -32,7 +32,8 @@ export default function App() {
   const [toast, showToast] = useToast();
   const appRef = useRef(null);
   const [jump, setJump] = useState(null); // { t, sta, ss } from a click on the live plot
-  const phone = useIsPhone();
+  const { layout, tabletCapable } = useLayout();
+  const phone = layout !== 'desktop'; // the touch layout: phones, and tablets unless they picked the desktop one
   const [notes, setNotes] = useState(false); // phone: the update list, from More
 
   // YGH's status: the live tab reports its downloads; on other tabs a small check runs every minute
@@ -65,7 +66,7 @@ export default function App() {
     <>
       <title>{TITLES[tool] ?? 'YGH Tools'}</title>
       <meta name="description" content="Browse current and past infrasound and seismic data from YGH in the Upper Geyser Basin." />
-      <div ref={appRef} className="ygh-app fullScreenApp" data-theme={dark ? 'dark' : 'light'}>
+      <div ref={appRef} className="ygh-app fullScreenApp" data-theme={dark ? 'dark' : 'light'} data-layout={phone ? 'touch' : 'desktop'} data-device={layout}>
         {phone ? (
           <PhoneHeader title={PHONE_TITLES[tool]} dark={dark} onDark={setDark} share={share} />
         ) : (
@@ -78,6 +79,7 @@ export default function App() {
               onCopy={() => copyImage(appRef.current, showToast)}
               onSave={() => saveImage(appRef.current, showToast)}
               onCopyLink={copyLink}
+              onTouchLayout={tabletCapable ? () => setLayoutPref(null) : null}
             />
           </>
         )}
@@ -90,7 +92,7 @@ export default function App() {
         {phone && (
           <>
             <div className={phoneStyles.tabSpacer} />
-            <TabBar tool={tool} onTool={setTool} onUpdates={() => setNotes(true)} />
+            <TabBar tool={tool} onTool={setTool} onUpdates={() => setNotes(true)} onDesktop={layout === 'tablet' ? () => setLayoutPref('desktop') : null} />
             <VersionNotes open={notes} onClose={() => setNotes(false)} />
           </>
         )}

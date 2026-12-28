@@ -11,7 +11,7 @@ const TABS = [
 export const TOOL_IDS = TABS.map((t) => t.id);
 
 /** Image export, link copy, theme switch and the tabs. */
-export default function NavBar({ tool, onTool, dark, onDark, onCopy, onSave, onCopyLink }) {
+export default function NavBar({ tool, onTool, dark, onDark, onCopy, onSave, onCopyLink, onTouchLayout }) {
   return (
     <nav className={styles.bar}>
       <div className={styles.group}>
@@ -34,6 +34,13 @@ export default function NavBar({ tool, onTool, dark, onDark, onCopy, onSave, onC
                   onClick={() => onDark(true)}>DARK</button>
         </div>
       </div>
+
+      {onTouchLayout && ( /* a tablet showing the desktop layout: go back to the touch one */
+        <div className={styles.group}>
+          <b>LAYOUT:</b>
+          <button type="button" className={styles.pill} onClick={onTouchLayout} title="Bottom tabs and bigger controls, made for touch">TOUCH</button>
+        </div>
+      )}
 
       <div className={styles.tabs} role="tablist">
         {TABS.map(({ id, label }) => (
