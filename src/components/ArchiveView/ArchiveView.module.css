@@ -44,3 +44,14 @@
 .bookmarkRow { display: flex; align-items: center; gap: 8px; margin: 6px 0 0; flex-wrap: wrap; }
 .bookmark { display: inline-block; padding: 3px 10px; border: 1px solid var(--fg); border-radius: 12px; font-size: 12px; font-weight: bold; color: var(--fg); text-decoration: none; cursor: grab; }
 .bookmarkHint { font-size: 11px; opacity: 0.65; }
+
+/* the infrasound viewer's Levels / Spectrogram switch and the spectrogram's settings */
+.viewerControls { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; font-size: 12px; }
+.viewerControls label { display: inline-flex; align-items: center; gap: 4px; }
+.seg { display: inline-flex; border: 1px solid var(--border); border-radius: 4px; overflow: hidden; }
+.seg button { border: 0; border-radius: 0; padding: 3px 12px; font-size: 12px; background: var(--control-bg); color: var(--control-fg); }
+.seg button.segOn { background: #2a78d6; color: #fff; }
+:global([data-layout='touch']) .seg button { padding: 7px 14px; font-size: 13px; }
+.scaleSlider { width: 110px; }
+.scaleValue { min-width: 3.2em; font-variant-numeric: tabular-nums; }
+:global([data-layout='touch']) .scaleSlider { width: 140px; }

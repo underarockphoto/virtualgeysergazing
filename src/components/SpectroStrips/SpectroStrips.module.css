@@ -1,0 +1,9 @@
+/* laid over the top of the plot's canvas; the mouse goes through to the canvas underneath */
+.wrap { position: absolute; left: 0; right: 0; top: 0; pointer-events: none; }
+.canvas { display: block; width: 100%; }
+.pointer { position: absolute; top: 10px; width: 0; border-left: 2px solid #fff; mix-blend-mode: difference; }
+.fixed { border-left-style: dashed; }
+.busy {
+  position: absolute; right: 8px; top: 12px; padding: 1px 6px; border-radius: 3px;
+  background: var(--plot-grid); color: var(--fg); font-size: 11px;
+}

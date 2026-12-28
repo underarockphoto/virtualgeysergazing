@@ -39,10 +39,9 @@
 
 .note { margin: 6px 0; font-size: 11px; line-height: 1.5; opacity: 0.7; }
 .error { margin: 6px 0; font-size: 13px; color: var(--error); }
-/* phones: plots first, settings under them, full width */
-@media (max-width: 700px) {
-  .view { flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 8px; padding: 8px 0 0; }
-  .top { order: -2; padding: 0 12px; }
-  .main { order: -1; flex: 0 0 auto; padding: 0 8px; }
-  .sidebar, .right { flex: 0 0 auto; width: 100%; padding: 4px 12px 12px; }
-}
+/* the touch layout (phones, and tablets such as iPads; see helpers/useIsPhone.js): plots first, settings under them, full width.
+   App.jsx sets data-layout="touch" on the app for it. */
+:global([data-layout='touch']) .view { flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 8px; padding: 8px 0 0; }
+:global([data-layout='touch']) .top { order: -2; padding: 0 12px; }
+:global([data-layout='touch']) .main { order: -1; flex: 0 0 auto; padding: 0 8px; }
+:global([data-layout='touch']) .sidebar, :global([data-layout='touch']) .right { flex: 0 0 auto; width: 100%; padding: 4px 12px 12px; }
