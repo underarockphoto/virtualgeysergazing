@@ -1,6 +1,7 @@
 import { useRef } from 'react';
 import { colorOf, minKey, feedBand, feedsFor, seisTracesFor } from '../../helpers/config';
 import { BearingPicker } from '../SeismicTable/SeismicTable';
+import AimPicker from '../FeedTable/AimPicker';
 import styles from './Plot.module.css';
 
 const HOLD_MS = 550; // a press this long is a long-press
@@ -61,8 +62,8 @@ function KeyLine({ label, items, onTap, onHold, hint }) {
  * (again to clear), long-press to take it off the plot. Geyser Hill's "5 Hz min" sits beside it while plotted.
  * `shown`/`onToggle` = the feed selection (shown[id], toggle(id)); `valueOf(pts)` adds each plotted one's number.
  */
-export function FeedKey({ series, shown, onToggle, highlight, onHighlight, dark, valueOf, station = 'YGH' }) {
-  const feeds = feedsFor(station).filter((f) => f.name !== 'Oblong');
+export function FeedKey({ series, shown, onToggle, highlight, onHighlight, dark, valueOf, station = 'YGH', aim }) {
+  const feeds = feedsFor(station, aim?.aim).filter((f) => f.name !== 'Oblong');
   const items = feeds.map((f) => {
     const on = !!shown[f.id];
     const pts = on ? series.find((s) => s.feed.id === f.id)?.pts : null;
@@ -72,7 +73,7 @@ export function FeedKey({ series, shown, onToggle, highlight, onHighlight, dark,
     return {
       id: f.id, name: f.name, color: colorOf(f, dark), state, value: v != null ? `${v.toFixed(1)}×` : null,
       aria: `${f.name}, ${f.bearing}° ${band[0]}–${band[1]} Hz: ${state === 'off' ? 'not plotted, tap to plot' : state === 'hl' ? 'highlighted, tap to clear, hold to remove' : 'plotted, tap to highlight, hold to remove'}`,
-      extra: on && f.minHz ? (
+      extra: on && f.custom ? <span className={styles.keyOpt}><AimPicker aim={aim} station={station} compact /></span> : on && f.minHz ? (
         <label className={styles.keyOpt}>
           <input type="checkbox" checked={!!shown[minKey(f)]} onChange={() => onToggle(minKey(f))} />{f.minHz} Hz min
         </label>
@@ -91,7 +92,7 @@ export function FeedKey({ series, shown, onToggle, highlight, onHighlight, dark,
  * (seismic traces have no highlight). The bearing trace's picker sits beside it while plotted.
  */
 export function SeisKey({ seismic, set, dark, seismo = 'YGH' }) {
-  const items = seisTracesFor(seismo).map((t) => {
+  const items = seisTracesFor(seismo, seismic.bandId).map((t) => {
     const on = !!seismic.shown[t.id];
     const trace = on ? set?.traces.find((x) => x.id === t.id) : null;
     return {

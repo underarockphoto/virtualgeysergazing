@@ -7,12 +7,12 @@ const beamKey = (feed, band) => `${feed.bearing}|${band.join('-')}|${feed.speed 
 /**
  * Aim the array at each shown feed, in that feed's own band (see FEEDS in config). Returns [{ feed, pts: [{ t, F, mPa }] }].
  * Pass a `cache` (a Map, made fresh for each new dataset) to keep results per beam,
- * so ticking a feed on and off doesn't recompute it.
+ * so ticking a feed on and off doesn't recompute it. `aim` = where the custom target points ({ az, band, el }).
  */
-export function aimFeeds(view, shown, cache = null) {
+export function aimFeeds(view, shown, cache = null, aim = null) {
   if (!view) return [];
   // only the targets of the station this data is from
-  return feedsFor(view.sta ?? view.grid?.sta ?? 'YGH').filter((f) => shown[f.id]).map((feed) => {
+  return feedsFor(view.sta ?? view.grid?.sta ?? 'YGH', aim).filter((f) => shown[f.id]).map((feed) => {
     const band = feedBand(feed, shown);
     const key = beamKey(feed, band);
     if (cache?.has(key)) return { feed, pts: cache.get(key) };

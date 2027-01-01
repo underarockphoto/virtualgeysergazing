@@ -19,3 +19,6 @@
 .keyHint { flex-basis: 100%; padding: 0 8px; font-size: 10.5px; opacity: 0.5; }
 .barKey { flex-basis: 100%; margin-bottom: 2px; }
 .barKey .key { padding-top: 0; }
+
+/* the archive's seismic spectrogram, over the seismic panel; the mouse goes through to the canvas */
+.seisStrips { position: absolute; left: 0; right: 0; pointer-events: none; }

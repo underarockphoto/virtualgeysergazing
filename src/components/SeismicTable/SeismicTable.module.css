@@ -9,3 +9,6 @@
 .bearing { display: flex; align-items: center; gap: 4px; margin-top: 3px; white-space: nowrap; }
 .bearing select { font-size: 12px; max-width: 120px; }
 .degrees { width: 48px; }
+
+.band { display: flex; align-items: center; gap: 6px; font-size: 12px; margin: 2px 0 6px; }
+.band select { font-size: 12px; }

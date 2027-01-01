@@ -1,6 +1,7 @@
-import { THRESHOLD, colorOf, minKey, feedBand, feedsFor } from '../../helpers/config';
-// the targets listed: the station's, less Oblong (which has its own tab)
-const listed = (station) => feedsFor(station ?? 'YGH').filter((f) => f.name !== 'Oblong');
+import { THRESHOLD, colorOf, minKey, feedBand, feedsFor, aimText } from '../../helpers/config';
+import AimPicker from './AimPicker';
+// the targets listed: the station's, less Oblong (which has its own tab), and the custom one when offered
+const listed = (station, aim) => feedsFor(station ?? 'YGH', aim?.aim).filter((f) => f.name !== 'Oblong');
 import styles from './FeedTable.module.css';
 import { useIsPhone } from '../../helpers/useIsPhone';
 import MoreList from '../Phone/MoreList';
@@ -13,24 +14,25 @@ const bandText = (feed, shown) => {
 };
 
 /** One row per infrasound target: show, name + bearing, level, highlight. */
-function FeedRow({ feed, dark, shownAll, onToggle, onToggleMin, highlighted, onHighlight, value, radioName }) {
+function FeedRow({ feed, dark, shownAll, onToggle, onToggleMin, highlighted, onHighlight, value, radioName, aim, station }) {
   const aimed = feed.bearing != null;
   const shown = shownAll[feed.id];
   const band = bandText(feed, shownAll);
   return (
-    <tr className={aimed ? '' : styles.unaimed}>
+    <tr className={`${aimed ? '' : styles.unaimed} ${feed.custom ? styles.customRow : ''}`}>
       <td className={styles.first}>
         <input type="checkbox" checked={!!shown} onChange={onToggle} disabled={!aimed} aria-label={`Show ${feed.name}`} />
       </td>
-      <td title={aimed ? `aimed at ${feed.bearing}°${band}` : 'bearing needed'}>
+      <td title={feed.custom ? `aimed at ${aimText(aim.aim)}` : aimed ? `aimed at ${feed.bearing}°${band}` : 'bearing needed'}>
         <span className={styles.swatch} style={{ background: colorOf(feed, dark) }} />
-        {feed.name} <span className={styles.muted}>{aimed ? `${feed.bearing}°${band}` : '—'}</span>
+        {feed.name} {!feed.custom && <span className={styles.muted}>{aimed ? `${feed.bearing}°${band}` : '—'}</span>}
         {aimed && feed.minHz && (
           <label className={styles.minOpt} title={`Leave out sound below ${feed.minHz} Hz (wind) on noisy days`}>
             <input type="checkbox" checked={!!shownAll[minKey(feed)]} onChange={onToggleMin} />
             {feed.minHz} Hz min
           </label>
         )}
+        {feed.custom && <AimPicker aim={aim} station={station} />}
       </td>
       <td className={styles.value}>
         {value != null && <span className={value >= THRESHOLD ? styles.loud : ''}>{value.toFixed(1)}×</span>}
@@ -46,7 +48,7 @@ function FeedRow({ feed, dark, shownAll, onToggle, onToggleMin, highlighted, onH
 /**
  * Legend and controls for the infrasound targets.
  * `valueOf(pts)` gives each shown feed's number (current level in the live view, peak in the archive).
- * `radioName` must differ between views on the same page.
+ * `radioName` must differ between views on the same page. `aim` (useCustomAim) adds the custom target.
  */
 export default function FeedTable(props) {
   const phone = useIsPhone();
@@ -54,7 +56,7 @@ export default function FeedTable(props) {
 }
 
 /** Phone: one thin line per target; the unticked ones fold away under "More". Star = highlight. */
-function FeedLines({ shown, onToggle, highlight, onHighlight, series, dark, valueOf, station }) {
+function FeedLines({ shown, onToggle, highlight, onHighlight, series, dark, valueOf, station, aim }) {
   const row = (feed) => {
     const on = !!shown[feed.id];
     const pts = series.find((s) => s.feed.id === feed.id)?.pts;
@@ -65,7 +67,7 @@ function FeedLines({ shown, onToggle, highlight, onHighlight, series, dark, valu
         <div className={ls.row}>
           <input type="checkbox" checked={on} onChange={() => onToggle(feed.id)} aria-label={`Show ${feed.name}`} />
           <span className={ls.swatch} style={{ background: colorOf(feed, dark) }} />
-          <span className={ls.name}>{feed.name} <span className={ls.meta}>{feed.bearing}°{bandText(feed, shown)}</span></span>
+          <span className={ls.name}>{feed.name} <span className={ls.meta}>{feed.custom ? aimText(aim.aim) : `${feed.bearing}°${bandText(feed, shown)}`}</span></span>
           <span className={`${ls.value} ${value != null && value >= THRESHOLD ? ls.loud : ''}`}>{value != null ? `${value.toFixed(1)}×` : ''}</span>
           {on ? (
             <button type="button" className={`${ls.star} ${hl ? ls.starOn : ''}`} aria-pressed={hl}
@@ -80,16 +82,17 @@ function FeedLines({ shown, onToggle, highlight, onHighlight, series, dark, valu
             {feed.minHz} Hz min <span className={ls.meta}>· windy days</span>
           </label>
         )}
+        {on && feed.custom && <div className={ls.sub}><AimPicker aim={aim} station={station} compact /></div>}
       </li>
     );
   };
-  const feeds = listed(station);
+  const feeds = listed(station, aim);
   return <MoreList label="sources" shown={feeds.filter((f) => shown[f.id]).map(row)} hidden={feeds.filter((f) => !shown[f.id]).map(row)} />;
 }
 
 function FeedTableWide({
   shown, onToggle, highlight, onHighlight, series, dark,
-  valueOf, valueHeader, valueTitle, radioName, station,
+  valueOf, valueHeader, valueTitle, radioName, station, aim,
 }) {
   return (
     <table className={styles.table}>
@@ -102,10 +105,10 @@ function FeedTableWide({
         </tr>
       </thead>
       <tbody>
-        {listed(station).map((feed) => {
+        {listed(station, aim).map((feed) => {
           const pts = series.find((s) => s.feed.id === feed.id)?.pts;
           if(feed.name!=='Oblong') return (
-            <FeedRow key={feed.id} feed={feed} dark={dark} radioName={radioName}
+            <FeedRow key={feed.id} feed={feed} dark={dark} radioName={radioName} aim={aim} station={station}
                      shownAll={shown} onToggle={() => onToggle(feed.id)} onToggleMin={() => onToggle(minKey(feed))}
                      highlighted={highlight === feed.id} onHighlight={() => onHighlight(feed.id)}
                      value={pts ? valueOf(pts) : null} />

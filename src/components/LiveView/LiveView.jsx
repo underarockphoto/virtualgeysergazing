@@ -11,6 +11,7 @@ import { noiseInView } from '../../helpers/seismo/noise';
 import { seismicTraces } from '../../helpers/seismicTraces';
 import { readParams, useUrlSync, pick, pickList } from '../../helpers/urlState';
 import { useSeismicSelection } from '../../helpers/useSeismicSelection';
+import { useCustomAim } from '../../helpers/useCustomAim';
 import SeismicTable from '../SeismicTable/SeismicTable';
 import { pointerTime } from '../../helpers/plot/plotTime';
 import { clock } from '../../helpers/time';
@@ -39,6 +40,7 @@ export default function LiveView({ active, dark, onOpenInArchive }) {
   const [refreshSec, setRefreshSec] = useState(() => pick(fromUrl.rf, REFRESHES, 15));
   const seis = useSeismicSelection(fromUrl);
   const st = useStationSelection(fromUrl); // which array (YGH, YBB, YNB) and seismometer
+  const aim = useCustomAim(fromUrl); // where the custom target points
 
   // switching station: make sure something of its own is plotted
   useEffect(() => {
@@ -48,16 +50,16 @@ export default function LiveView({ active, dark, onOpenInArchive }) {
     if (!seisTracesFor(st.seisSta).some((t) => seis.shown[t.id])) seis.toggle('z');
   }, [st.seisSta]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const { view, error, lastUpdate, nextAt, loading } = useLiveData(minutes, refreshSec, active, st.sta, st.seisSta);
   useUrlSync('live', {
     feeds: linkFeeds(shown, st.sta),
-    hl: highlight, win: minutes, rf: refreshSec, ...seis.urlValues, seis: linkTraces(seis.shown, st.seisSta), ...st.urlValues,
-  }, { active, defaults: { feeds: DEFAULT_FEED, win: 30, rf: 15, ...seis.urlDefaults, ...st.urlDefaults } });
+    hl: highlight, win: minutes, rf: refreshSec, ...(shown.custom ? aim.urlValues : {}), ...seis.urlValues, seis: linkTraces(seis.shown, st.seisSta), ...st.urlValues,
+  }, { active, defaults: { feeds: DEFAULT_FEED, win: 30, rf: 15, ...aim.urlDefaults, ...seis.urlDefaults, ...st.urlDefaults } });
 
-  const { view, error, lastUpdate, nextAt, loading } = useLiveData(minutes, refreshSec, active, st.sta, st.seisSta);
-  const series = useMemo(() => aimFeeds(view, shown), [view, shown]);
+  const series = useMemo(() => aimFeeds(view, shown, null, aim.aim), [view, shown, aim.aim]);
   const noise = useMemo(() => noiseInView(view), [view]);
-  const set = useMemo(() => seismicTraces(view, { shown: seis.shown, az: seis.az, exIdx: seis.exIdx }),
-    [view, seis.shown, seis.az, seis.exIdx]);
+  const set = useMemo(() => seismicTraces(view, { shown: seis.shown, az: seis.az, exIdx: seis.exIdx, bandId: seis.bandId }),
+    [view, seis.shown, seis.az, seis.exIdx, seis.bandId]);
 
   function toggleFeed(id) {
     setShown((s) => ({ ...s, [id]: !s[id] }));
@@ -88,7 +90,7 @@ export default function LiveView({ active, dark, onOpenInArchive }) {
         {error && <Note error>{error}</Note>}
       </Section>
       <Section title="Infrasound Targets">
-        <FeedTable station={st.sta} shown={shown} onToggle={toggleFeed} highlight={highlight} onHighlight={setHighlight}
+        <FeedTable station={st.sta} aim={aim} shown={shown} onToggle={toggleFeed} highlight={highlight} onHighlight={setHighlight}
                    series={series} dark={dark} radioName="live-highlight"
                    valueOf={currentF} valueHeader="now" valueTitle="current level, × noise" />
       </Section>
@@ -106,12 +108,12 @@ export default function LiveView({ active, dark, onOpenInArchive }) {
   const canvasProps = {
     onPointerMove: (e) => { if (view) { const h = at(e); setHover(h.inside ? h : null); } },
     onPointerLeave: () => setHover(null),
-    onClick: (e) => { if (view) { const h = at(e); if (h.inside) onOpenInArchive?.(h.t, st.sta, st.seisSta, { feeds: FEED_KEYS.filter((k) => shown[k]), hl: highlight, seis: Object.keys(seis.shown).filter((k) => seis.shown[k]) }); } },
+    onClick: (e) => { if (view) { const h = at(e); if (h.inside) onOpenInArchive?.(h.t, st.sta, st.seisSta, { feeds: FEED_KEYS.filter((k) => shown[k]), hl: highlight, seis: Object.keys(seis.shown).filter((k) => seis.shown[k]), sb: seis.bandId, aim: aim.aim }); } },
     style: { cursor: view ? 'pointer' : 'default' },
   };
 
   const plot = (
-    <Plot view={view} station={st.sta} seismo={st.seisSta} series={series} highlight={highlight} onHighlight={setHighlight} keyValue={currentF}
+    <Plot view={view} station={st.sta} aim={aim} seismo={st.seisSta} series={series} highlight={highlight} onHighlight={setHighlight} keyValue={currentF}
           feedShown={shown} onToggleFeed={toggleFeed} seis={set} seismic={seis} noise={noise} dark={dark}
           canvasRef={canvasRef} canvasProps={canvasProps}>
       {hover && (

@@ -2,7 +2,12 @@ import * as sp from 'seisplotjs';
 import { SEISMOS } from '../config';
 
 export const SEISMO_COUNTS_PER_MS = 3.0172e8; // YGH seismometer: digital counts per (m/s)
-const countsOf = (sta) => SEISMOS[sta]?.counts ?? SEISMO_COUNTS_PER_MS;
+/** Counts per (m/s) for a station at a time (ms): an older calibration if the data predate it. */
+const countsOf = (sta, ms) => {
+  const s = SEISMOS[sta];
+  const old = s?.countsUntil?.find((c) => ms < c.until);
+  return old ? old.counts : s?.counts ?? SEISMO_COUNTS_PER_MS;
+};
 
 const CHANNELS = ['HHZ', 'HHN', 'HHE'];
 
@@ -22,8 +27,8 @@ export async function fetchSeismic(start, end, sta = 'YGH') {
 
 /** Filter one channel to lowHz–highHz (zero-phase, segment by segment) and convert counts → nm/s. */
 export function filterToNmS(seis, lowHz = 3, highHz = 5) {
-  const counts = countsOf(seis.stationCode);
   const segs = seis.segments.map((seg) => {
+    const counts = countsOf(seis.stationCode, seg.startTime.toMillis());
     const y = Float32Array.from(seg.y);
     let mean = 0;
     for (const v of y) mean += v;

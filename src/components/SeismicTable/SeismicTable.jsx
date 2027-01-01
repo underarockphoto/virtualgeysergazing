@@ -1,4 +1,4 @@
-import { SEIS_DIRS, colorOf, seisTracesFor } from '../../helpers/config';
+import { SEIS_DIRS, SEISMOS, colorOf, seisTracesFor, seisBandOf } from '../../helpers/config';
 import styles from './SeismicTable.module.css';
 import { useIsPhone } from '../../helpers/useIsPhone';
 import MoreList from '../Phone/MoreList';
@@ -20,14 +20,34 @@ export function BearingPicker({ seis }) {
   );
 }
 
+/** At a site that offers a choice (YBB), the band for the general traces. */
+export function BandPicker({ seis, seismo }) {
+  const bands = SEISMOS[seismo]?.bands;
+  if (!bands) return null;
+  return (
+    <label className={styles.band}>
+      Band{' '}
+      <select value={seisBandOf(seismo, seis.bandId).id} aria-label="Band for the seismic traces"
+              onChange={(e) => seis.setBandId(e.target.value)}>
+        {bands.map((b) => <option key={b.id} value={b.id}>{b.label}</option>)}
+      </select>
+    </label>
+  );
+}
+
 export default function SeismicTable(props) {
   const phone = useIsPhone();
-  return phone ? <SeismicLines {...props} /> : <SeismicTableWide {...props} />;
+  return (
+    <>
+      <BandPicker seis={props.seis} seismo={props.seismo ?? 'YGH'} />
+      {phone ? <SeismicLines {...props} /> : <SeismicTableWide {...props} />}
+    </>
+  );
 }
 
 /** Phone: one thin line per trace; the unticked ones fold away under "More". */
 function SeismicLines({ seis, set, dark, valueOf, seismo = 'YGH' }) {
-  const SEIS_TRACES = seisTracesFor(seismo);
+  const SEIS_TRACES = seisTracesFor(seismo, seis.bandId);
   const row = (t) => {
     const on = !!seis.shown[t.id];
     const trace = on ? set?.traces.find((x) => x.id === t.id) : null;
@@ -55,7 +75,7 @@ function SeismicLines({ seis, set, dark, valueOf, seismo = 'YGH' }) {
  * `valueOf(trace)` gives each shown trace's number (live: RMS now, archive: peak in the window).
  */
 function SeismicTableWide({ seis, set, dark, valueOf, valueHeader, valueTitle, seismo = 'YGH' }) {
-  const SEIS_TRACES = seisTracesFor(seismo);
+  const SEIS_TRACES = seisTracesFor(seismo, seis.bandId);
   const preset = SEIS_DIRS.some((d) => d.az === seis.az) ? seis.az : 'custom';
   return (
     <table className={styles.table}>

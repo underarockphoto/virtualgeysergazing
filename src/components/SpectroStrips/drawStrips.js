@@ -9,7 +9,7 @@ import { runningMean } from '../../helpers/plot/smoothing';
 const MAGMA = [0x000004, 0x030312, 0x0a0822, 0x130d34, 0x1e1149, 0x2a115c, 0x38106c, 0x451077, 0x54137d, 0x601880, 0x6d1d81,
   0x792282, 0x882781, 0x942c80, 0xa1307e, 0xae347b, 0xbd3977, 0xca3e72, 0xd6456c, 0xe24d66, 0xec5860, 0xf3655c, 0xf8745c,
   0xfb835f, 0xfd9467, 0xfea36f, 0xfeb27a, 0xfec185, 0xfed194, 0xfde0a1, 0xfceeb0, 0xfcfdbf];
-const LUT = (() => {
+export const LUT = (() => {
   const out = new Uint8ClampedArray(256 * 3);
   for (let i = 0; i < 256; i++) {
     const x = (i / 255) * (MAGMA.length - 1), a = Math.floor(x), b = Math.min(a + 1, MAGMA.length - 1), f = x - a;
@@ -21,7 +21,7 @@ const LUT = (() => {
   return out;
 })();
 /** Colour index (0–255, or 256 = white) for a × background value on a log scale from 1× to vmax×. */
-const colourIdx = (r, vmax) => (r > vmax ? 256 : r <= 1 ? 0 : Math.round((Math.log(r) / Math.log(vmax)) * 255));
+export const colourIdx = (r, vmax) => (r > vmax ? 256 : r <= 1 ? 0 : Math.round((Math.log(r) / Math.log(vmax)) * 255));
 /** CSS colour for a × background value, for keys. */
 export function cssColour(r, vmax) {
   const i = colourIdx(r, vmax);

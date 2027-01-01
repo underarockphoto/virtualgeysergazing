@@ -5,6 +5,28 @@
 // Entries before December 2026 were written afterwards; their dates are approximate.
 export const CHANGELOG = [
   {
+    version: '2026.12.31.A',
+    changes: [
+      'Infrasound Archive: a Spectrogram layout for the Seismic Viewer, beside Overlay and Stacked. One strip per ticked seismic trace, 0.5–25 Hz on a log scale: colour = how hard the ground shakes at that pitch, × its quiet level over the loaded range (the 20th percentile), white above the scale’s top (1–10× to start; the slider sets it). Each strip is the trace’s own motion (vertical, north–south, east–west, horizontal along its bearing, or all three), over every pitch; the trace’s band is marked in its colour on the left edge. Worked out over the loaded range after loading (a progress note shows meanwhile). In the link as sm=spectro and ssx.',
+      'Infrasound targets: a Custom bearing row at every station. Type a bearing or pick “toward…” (the station’s own targets, and from YBB Riverside, Old Faithful, Giant/Grand, Artemisia and Daisy; from YGH Artemisia and Biscuit Basin), and choose a band: 1–6 Hz by default, which YBB and YNB can beam without aliasing, up to 1–45 Hz. In the link as ca and cb.',
+      'Find An Eruption lists only the current station’s targets.',
+      'New YBB seismic trace, Artemisia score (σ), in its own lane under the Artemisia level line (which is unchanged, for timing durations). It compares the 1.65–2.1 Hz north–south hum with the pitches either side (1.2–1.6 and 2.15–2.6 Hz), with east–west and with vertical shaking in the same band, averaged over 24 minutes and measured against the rest of the loaded range, so noise that lifts every pitch and direction cancels out. Dashed guide at 4.5. On Dec 18–30 2026 the 12 known eruptions scored 4.0–7.2 and only one other stretch passed 4.5. It peaks mid-eruption (it is a 24-min average), so take starts and ends from the level line. Needs several hours loaded; the Artemisia preset loads 6 h.',
+      'Find An Eruption on YBB: Artemisia (seismic). Loads 3 h either side of the time you enter (the 6-h limit) and shows the Artemisia level and score, stacked.',
+      'The Artemisia seismic trace (YBB) is now a level line up from zero instead of a ± shape: the same filter (horizontal 176°, 1.65–2.1 Hz, 10-s blocks, 190-s running median, above the loaded range’s quiet floor), 0–16 nm/s at ×1, with a dashed guide at 8 nm/s. From Dec 26 to 30, only eruptions went past the guide. It reads best with an hour or more loaded, since the quiet floor comes from the loaded range.',
+    ],
+  },
+  {
+    version: '2026.12.30.A',
+    changes: [
+      'New Artemisia seismic trace, offered with YBB’s seismometer. Artemisia’s eruptions show there as a steady side-to-side hum near 1.8 Hz, along 176° (nearly north–south), from the start of the eruption to its end. The thumps before an eruption don’t show.',
+      'The trace is the hum’s level above background in nm/s, not a waveform: 1.65–2.1 Hz power, a 3-minute running median so short bursts and spikes drop out, minus the quietest fifth of the loaded range. Load about an hour or more so it can find the quiet floor.',
+      'Checked against 84 in-person starts, Jul 2025–Oct 2026: during eruptions the level sits around 5–6 nm/s above background, against about 0.3 before them; in 79 of the 84 it sits higher than 95% of the 15 minutes before.',
+      'YBB’s seismic traces were one solid block: YBB sits in a steady 3–10 Hz tremor, about 30× YGH there, but is quiet below 3 Hz. With YBB’s seismometer, a Band menu above the traces now picks the band for the general traces: 0.5–3 Hz (below the tremor, the default), 0.5–10 Hz (10× the usual range) or 0.5–25 Hz (broad, 12×). In the link as sb=low, std or broad.',
+      'YNM (Norris Museum) was recalibrated on Aug 31, 2026. Data from before then now uses the old calibration, so it no longer plots about 1.6× too strong.',
+      'Infrasound Archive: changing the station no longer starts a download. The old station’s data comes off the plot and the range stays filled in, so you can change the dates first and then press Load. Taking data off the plot (here, or before a live-plot click loads a new range) now clears the picture too instead of leaving the old one behind.',
+    ],
+  },
+  {
     version: '2026.12.28.A',
     changes: [
       'Infrasound Archive: a Levels / Spectrogram switch on the Infrasound Viewer. Spectrogram shows a strip per plotted target, 1–45 Hz, aimed at its bearing, with its level as a blue line on top. Colour is × that pitch’s quiet level over the loaded range (log scale; a slider sets the top, 3× to 200×, white above it). In the link as vw=spec.',

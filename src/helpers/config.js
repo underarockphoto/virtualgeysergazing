@@ -51,6 +51,23 @@ export const FEEDS = [
 ];
 export const DEFAULT_FEED = 'giant'; // shown when nothing else is chosen
 
+// ---- the custom target: aimed wherever you like, at whichever station is shown ----
+// az = bearing (° clockwise from north), band = [low, high] Hz. 1–6 Hz by default, which every array can beam
+// without aliasing (YBB and YNB alias above ~6 Hz), and which carries furthest.
+export const CUSTOM_ID = 'custom';
+export const CUSTOM_DEFAULT = { az: 0, band: [1, 6] };
+export const CUSTOM_BANDS = [[1, 6], [3, 12], [5, 24], [8, 24], [1, 45]];
+const CUSTOM_LOOK = { id: CUSTOM_ID, name: 'Custom bearing', light: '#5f5f5f', dark: '#cfcfcf' };
+/** The custom target as a feed, aimed per `aim` ({ az, band }). */
+export const customFeed = (aim) => ({ ...CUSTOM_LOOK, custom: true, bearing: aim.az, band: aim.band });
+// Bearings offered for the custom target besides the station's own targets (from map positions, or measured: m).
+export const CUSTOM_PRESETS = {
+  YGH: [{ name: 'Artemisia (1.9 km)', az: 313 }, { name: 'Biscuit Basin (2.9 km)', az: 318 }],
+  YBB: [{ name: 'Riverside (1.9 km)', az: 136 }, { name: 'Old Faithful (3.6 km, m)', az: 142 },
+        { name: 'Artemisia (1.0 km)', az: 148 }, { name: 'Daisy (1.9 km)', az: 152 }],
+};
+export const aimText = (aim) => `${aim.az}° · ${aim.band[0]}–${aim.band[1]} Hz`;
+
 // ---- stations: each has an infrasound array and one or more seismometers to pick from ----
 // sensors: position and sensitivity (digital counts per pascal), from the EarthScope station service.
 export const STATIONS = [
@@ -66,25 +83,36 @@ export const STATIONS = [
 ];
 export const STATION_IDS = STATIONS.map((s) => s.id);
 export const stationOf = (id) => STATIONS.find((s) => s.id === id) ?? STATIONS[0];
-// Seismometers (location 01, HHZ/HHN/HHE): digital counts per (m/s)
+// Seismometers (location 01, HHZ/HHN/HHE): digital counts per (m/s), from the EarthScope station service.
+// `countsUntil`: older calibrations, [{ until: ms, counts }] oldest first; data before `until` uses that value.
+// `bands`: a site where the general traces (the ones without `only`) offer a choice of band, each with its
+// own range multiplier (`scale`); `defaultBand` is the one a fresh page starts with.
 export const SEISMOS = {
   YGH: { name: 'YGH · Geyser Hill', counts: 3.0172e8 },
-  YBB: { name: 'YBB · Biscuit Basin', counts: 3.0172e8 },
+  // YBB sits in a steady 3–10 Hz tremor (~30× YGH there) but is quiet below 3 Hz, so it offers bands
+  YBB: { name: 'YBB · Biscuit Basin', counts: 3.0172e8, defaultBand: 'low', bands: [
+    { id: 'low',   band: [0.5, 3],  scale: 1,  label: '0.5–3 Hz (below the tremor)' },
+    { id: 'std',   band: [0.5, 10], scale: 10, label: '0.5–10 Hz' },
+    { id: 'broad', band: [0.5, 25], scale: 12, label: '0.5–25 Hz (broad)' },
+  ] },
   YNB: { name: 'YNB · Norris (with the infrasound)', counts: 3.0172e8 },
-  YNM: { name: 'YNM · Norris Museum', counts: 3.0172e8 },
+  YNM: { name: 'YNM · Norris Museum', counts: 3.0172e8, countsUntil: [{ until: Date.UTC(2026, 7, 31), counts: 4.756e8 }] }, // recalibrated Aug 31, 2026
   YNR: { name: 'YNR · Norris (southeast)', counts: 4.804e8 },
 };
 /** For links: only the ticked feeds (and min boxes) and seismic traces that belong to the current station. */
-export const linkFeeds = (shown, sta) => FEED_KEYS.filter((k) => shown[k] && feedsFor(sta).some((f) => k === f.id || k === `${f.id}.min`)).join(',');
+export const linkFeeds = (shown, sta) => FEED_KEYS.filter((k) => shown[k] && (k === CUSTOM_ID || feedsFor(sta).some((f) => k === f.id || k === `${f.id}.min`))).join(',');
 export const linkTraces = (shownTraces, seismo) => SEIS_TRACES.filter((t) => shownTraces[t.id] && (!t.only || t.only === seismo)).map((t) => t.id).join(',');
-/** The infrasound targets aimed from a station's array. */
-export const feedsFor = (sta) => FEEDS.filter((f) => f.bearing != null && (f.station ?? 'YGH') === sta);
+/** The infrasound targets aimed from a station's array; with `aim`, the custom target last. */
+export const feedsFor = (sta, aim = null) => {
+  const own = FEEDS.filter((f) => f.bearing != null && (f.station ?? 'YGH') === sta);
+  return aim ? [...own, customFeed(aim)] : own;
+};
 
 // A feed's "<minHz> Hz min" checkbox is kept with the ticked feeds under this key (e.g. 'hill.min', also in links).
 export const minKey = (feed) => `${feed.id}.min`;
 // Everything that can be ticked in the targets table: the aimed feeds and their min checkboxes.
-export const FEED_KEYS = FEEDS.filter((f) => f.bearing != null)
-  .flatMap((f) => (f.minHz ? [f.id, minKey(f)] : [f.id]));
+export const FEED_KEYS = [...FEEDS.filter((f) => f.bearing != null)
+  .flatMap((f) => (f.minHz ? [f.id, minKey(f)] : [f.id])), CUSTOM_ID];
 /** The band a feed is beamed in, with its min checkbox (`shown[minKey]`) applied. */
 export const feedBand = (feed, shown = {}) => {
   const band = feed.band ?? INFRA_BAND;
@@ -103,14 +131,31 @@ export const SEIS_DIRS = [
 ];
 export const DEFAULT_AZ = 292;       // starting bearing of the "any bearing" trace (along the WNW line)
 export const OBLONG_AZ = 355;        // the Oblong trace's fixed bearing
+export const ARTEMISIA_AZ = 176;     // the Artemisia trace's fixed bearing on YBB: its 1.65–2.1 Hz shaking runs nearly north–south (84 eruptions, Jul 2025–Oct 2026)
 
 // Seismic traces that can be ticked: which motion (`comp`), filter band (Hz) and the scale at ×1 (`range`, nm/s).
-// comp: 'z' vertical, 'n' north, 'e' east, 'h' horizontal along `az` (or the free bearing), '3d' all three combined.
+// comp: 'z' vertical, 'n' north, 'e' east, 'h' horizontal along `az` (or the free bearing), '3d' all three combined, 'hum' a hum's level (below).
 // `mirrored`: a size (always ≥ 0), drawn as ± so it reads like the waveforms.
+// `line`: a level (always ≥ 0), drawn as one line up from the bottom of its lane (0 to its range), with a dashed
+// guide at `guide` nm/s.
+// comp 'hum': horizontal along `az`, then a steady hum's level above the loaded range's quiet floor (see humLevel in seismicTraces.js; settings in `hum`).
 const BROAD = [0.5, 10];             // the most sensitive band for picking things up
 export const SEIS_TRACES = [
   { id: 'oblong',  name: 'Oblong',              detail: 'horizontal 355°, 3–5 Hz', comp: 'h', az: OBLONG_AZ, band: [3, 5], range: 170, only: 'YGH',
     short: 'Oblong', light: '#c53434', dark: '#ff4545' },
+  { id: 'artemisia', name: 'Artemisia',        detail: 'horizontal 176°, 1.65–2.1 Hz, level above background', comp: 'hum', az: ARTEMISIA_AZ, band: [1.65, 2.1],
+    hum: { blockSec: 10, medSec: 190, bgPct: 20 }, range: 16, only: 'YBB', line: true,
+    guide: 8, // Dec 26–30 2026: only the five eruptions (two logged, three found) passed 8 nm/s
+    short: 'Artemisia', light: '#b5487a', dark: '#e6729f' },
+  // Whether the hum is Artemisia's, in σ: the 1.65–2.1 Hz north–south hum against the pitches either side
+  // (1.2–1.6, 2.15–2.6 Hz), east–west shaking and vertical shaking in the same band, averaged over 24 min (an
+  // eruption's length) and against the surrounding ±3 h. Noise that lifts every pitch and direction cancels out.
+  // Tuned on Dec 18–30 2026: the 12 known eruptions scored 4.0–7.2 (middle of the eruption); only one other
+  // stretch passed 4.5. Needs 6 h or more loaded for its baseline. Its scale stays fixed (no exaggeration).
+  { id: 'artscore', name: 'Artemisia score', detail: 'hum vs. nearby pitches, east–west and vertical; 24-min mean, σ', comp: 'artscore',
+    az: ARTEMISIA_AZ, band: BROAD, score: { winSec: 20.48, inband: [1.65, 2.1], lo: [1.2, 1.6], hi: [2.15, 2.6], meanMin: 24, bgHours: 3,
+      med: -0.0327, sd: 0.2133 }, range: 9, lo: -3, fixed: true, only: 'YBB', line: true, guide: 4.5,
+    short: 'Art. score', light: '#0f7c8c', dark: '#35b5c6' },
   { id: 'doublet', name: 'Doublet',             detail: 'vertical, 0.5–10 Hz',     comp: 'z', band: BROAD, range: 600, only: 'YGH',
     short: 'Doublet', light: '#4a8a3a', dark: '#8fb87a' },
   { id: 'z',       name: 'Vertical',            detail: '0.5–10 Hz', comp: 'z',  band: BROAD, range: 600, short: 'Z',   light: '#6250d6', dark: '#9085e9' },
@@ -121,9 +166,21 @@ export const SEIS_TRACES = [
     light: '#555555', dark: '#d0d0d0', mirrored: true },
 ];
 export const DEFAULT_SEIS = ['oblong'];
-// traces with `only` are tuned to one seismometer (Oblong and Doublet: YGH's directions and bands)
-export const seisTracesFor = (seismo) => SEIS_TRACES.filter((t) => !t.only || t.only === seismo);
-export const SEIS_MODES = { overlay: 'Overlay', stacked: 'Stacked' };
+// traces with `only` are tuned to one seismometer (Oblong and Doublet: YGH's directions and bands; Artemisia: YBB's)
+/** A site's chosen band for its general traces ({ id, band, scale, label }), or null where there's no choice. */
+export const seisBandOf = (seismo, bandId) => {
+  const bands = SEISMOS[seismo]?.bands;
+  if (!bands) return null;
+  return bands.find((b) => b.id === bandId) ?? bands.find((b) => b.id === SEISMOS[seismo].defaultBand) ?? bands[0];
+};
+const hz = ([lo, hi]) => `${lo}–${hi} Hz`;
+/** The traces for a seismometer: its own tuned ones plus the general ones, in the site's chosen band. */
+export const seisTracesFor = (seismo, bandId) => {
+  const b = seisBandOf(seismo, bandId);
+  return SEIS_TRACES.filter((t) => !t.only || t.only === seismo).map((t) => (!b || t.only ? t
+    : { ...t, band: b.band, range: t.range * b.scale, detail: t.detail.replace(hz(BROAD), hz(b.band)) }));
+};
+export const SEIS_MODES = { overlay: 'Overlay', stacked: 'Stacked', spectro: 'Spectrogram' }; // spectrogram: the archive only
 export const LANE_H = 110;           // seismic lane height when stacked (px)
 
 // Data processing
@@ -188,3 +245,9 @@ export const JUMP_PAD_MIN = 30;      // clicking the live plot loads this many m
 export const MAX_RANGE_H = 6;        // longest range one load may cover (memory grows with length)
 export const PRE_ERUPTION_MIN = 30;  // eruption search: start this long before the eruption
 export const DEFAULT_DUR_MIN = 330;  // eruption search: duration used when a feature has no avgDurMin
+// Eruption search entries besides a station's infrasound targets, found on its seismometer instead.
+// preMin / postMin: the range loaded around the time (Artemisia: ±3 h, so the score has its 6-h baseline);
+// seis: the seismic traces ticked. avgDurMin from GeyserTimes Dec 18–31 2026 (21–34 min).
+export const FIND_EXTRAS = {
+  YBB: [{ id: 'artemisia', name: 'Artemisia (seismic)', avgDurMin: 26, preMin: 180, postMin: 180, seis: ['artemisia', 'artscore'] }],
+};

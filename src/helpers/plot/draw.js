@@ -27,7 +27,8 @@ export const SEIS_TOP = seisTop();
  */
 export function draw(canvas, { view, series, highlight, seis, seisMode, barH = SEIS_BAR_H, gaps, noise, topH = TOP_H, infra = true }) {
   const R = rightMargin(canvas.clientWidth);
-  if (!view || canvas.clientWidth - L - R <= 0) return;
+  if (canvas.clientWidth - L - R <= 0) return;
+  if (!view) { canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height); return; } // data taken off: don't leave the last picture
   const { g, W, H } = setupCanvas(canvas);
   const labels = R >= 100;
   const theme = plotTheme(canvas);
@@ -46,5 +47,6 @@ export function draw(canvas, { view, series, highlight, seis, seisMode, barH = S
   g.beginPath(); g.moveTo(0, sTop + 0.5); g.lineTo(W, sTop + 0.5); g.stroke();
 
   const top = sTop + barH;
+  if (seisMode === 'spectro') return; // the archive's seismic spectrogram is drawn over this part on a canvas of its own
   drawSeismic(g, { L, T: top, pw, ph: H - top - 24, xOf, labels }, view, seis, gaps?.seis ?? seismicGaps(view, seis), theme, seisMode);
 }
